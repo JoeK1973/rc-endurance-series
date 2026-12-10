@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import ChampionshipHeader from "@/components/ChampionshipHeader";
 import AppIcon from "@/components/AppIcon";
-import { auth, createClient } from "@/lib/firebase/client";
 
 type Round = {
   id: string;
@@ -48,26 +47,18 @@ export default function ChampionshipPage() {
   const [rounds, setRounds] = useState<Round[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [signedOut, setSignedOut] = useState(false);
   const [season, setSeason] = useState("");
 
   useEffect(() => {
     let active = true;
     async function load() {
       try {
-        // Round documents can only be read by signed-in users, so wait for
-        // Firebase to restore the session before querying.
-        await auth.authStateReady();
-        if (!auth.currentUser) {
-          if (active) setSignedOut(true);
-          return;
-        }
-        const { data, error: queryError } = await createClient()
-          .from("rounds")
-          .select("*")
-          .order("event_date", { ascending: true });
-        if (queryError) throw queryError;
-        const loaded = (data || []) as Round[];
+        // Rounds come from a public route, so visitors can see the calendar
+        // without signing in.
+        const response = await fetch("/api/public/rounds");
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not load championship rounds.");
+        const loaded = (result.rounds || []) as Round[];
         if (active) {
           setRounds(loaded);
           const today = new Date().toISOString().slice(0, 10);
@@ -128,18 +119,6 @@ export default function ChampionshipPage() {
       {loading ? (
         <div className="champGrid" aria-busy="true">
           {[0, 1, 2].map((key) => <div className="card champSkeleton" key={key} />)}
-        </div>
-      ) : signedOut ? (
-        <div className="card champEmpty">
-          <span className="champEmptyIcon"><AppIcon name="calendar" size={26} /></span>
-          <div>
-            <h2>Sign in to see the calendar</h2>
-            <p className="muted">Round dates and venues are available to registered drivers and teams.</p>
-          </div>
-          <div className="champEmptyActions">
-            <Link className="btn" href="/login">Log in</Link>
-            <Link className="btn secondary" href="/register">Register</Link>
-          </div>
         </div>
       ) : error ? (
         <div className="notice">Could not load championship rounds. {error}</div>

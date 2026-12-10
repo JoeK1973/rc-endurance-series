@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import ChampionshipHeader from "@/components/ChampionshipHeader";
 import AppIcon from "@/components/AppIcon";
-import { auth, createClient } from "@/lib/firebase/client";
 
 type Round = {
   id: string;
@@ -26,26 +24,14 @@ export default function ResultsPage() {
 
     async function loadResults() {
       try {
-        // Firestore rules require an authenticated user to read round documents.
-        // Wait for Firebase to restore the persisted session before querying.
-        await auth.authStateReady();
-
-        if (!auth.currentUser) {
-          if (active) setError("Please sign in to view championship results.");
-          return;
-        }
-
-        const { data, error: queryError } = await createClient()
-          .from("rounds")
-          .select("*")
-          .order("event_date", { ascending: true });
-
-        if (queryError) throw queryError;
-
-        const published = ((data || []) as Round[]).filter(
+        // Rounds come from a public route, so visitors can see results
+        // without signing in.
+        const response = await fetch("/api/public/rounds");
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Could not load championship results.");
+        const published = ((result.rounds || []) as Round[]).filter(
           (round) => typeof round.results_url === "string" && round.results_url.trim() !== ""
         );
-
         if (active) setRounds(published);
       } catch (err) {
         if (active) {
@@ -73,7 +59,6 @@ export default function ResultsPage() {
     const date = new Date(`${value}T12:00:00`);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   };
-  const signedOut = error === "Please sign in to view championship results.";
 
   return (
     <>
@@ -86,12 +71,6 @@ export default function ResultsPage() {
       {loading ? (
         <div className="champGrid" aria-busy="true">
           {[0, 1].map((key) => <div className="card champSkeleton" key={key} />)}
-        </div>
-      ) : signedOut ? (
-        <div className="card champEmpty">
-          <span className="champEmptyIcon"><AppIcon name="trophy" size={26} /></span>
-          <div><h2>Sign in to see results</h2><p className="muted">Results are available to registered drivers and teams.</p></div>
-          <div className="champEmptyActions"><Link className="btn" href="/login">Log in</Link><Link className="btn secondary" href="/register">Register</Link></div>
         </div>
       ) : error ? (
         <p className="notice">{error}</p>
