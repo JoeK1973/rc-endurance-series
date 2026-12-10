@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ChampionshipTabs from "@/components/ChampionshipTabs";
+import ChampionshipHeader from "@/components/ChampionshipHeader";
+import AppIcon from "@/components/AppIcon";
 
 type Regulation = { id: string; name: string; url: string };
+
+function hostOf(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
 
 export default function RegulationsPage() {
   const [items, setItems] = useState<Regulation[]>([]);
@@ -25,23 +30,36 @@ export default function RegulationsPage() {
 
   return (
     <>
-      <div className="pageHeading">
-        <div className="eyebrow">RC ENDURANCE SERIES / SERIES DETAILS</div>
-        <h1>Championship Regulations</h1>
-        <p className="muted">Rules, requirements and guidance for competing in the series.</p>
-      </div>
-      <ChampionshipTabs />
-      <div className="card space championshipContentCard">
-        <h2>Regulations and documents</h2>
-        <p className="muted">Rules and regulations for the RC Endurance Series.</p>
-        {loading ? <p className="muted">Loading regulations...</p> : error ? <p className="notice">{error}</p> : items.length === 0 ? (
-          <p className="muted">No regulations have been published yet.</p>
-        ) : (
-          <ul className="space">
-            {items.map(item => <li key={item.id}><a href={item.url} target="_blank" rel="noopener noreferrer">{item.name}</a></li>)}
-          </ul>
-        )}
-      </div>
+      <ChampionshipHeader
+        title="Championship Regulations"
+        description="Rules, requirements and guidance for competing in the series."
+      />
+
+      {loading ? (
+        <div className="champGrid" aria-busy="true">
+          {[0, 1, 2].map((key) => <div className="card champSkeleton champSkeletonShort" key={key} />)}
+        </div>
+      ) : error ? (
+        <p className="notice">{error}</p>
+      ) : items.length === 0 ? (
+        <div className="card champEmpty">
+          <span className="champEmptyIcon"><AppIcon name="clipboard" size={26} /></span>
+          <div><h2>No regulations yet</h2><p className="muted">Documents will appear here once they're published.</p></div>
+        </div>
+      ) : (
+        <div className="champGrid">
+          {items.map(item => (
+            <a className="card champDoc" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer">
+              <span className="champDocIcon"><AppIcon name="clipboard" size={24} /></span>
+              <span className="champDocCopy">
+                <strong>{item.name}</strong>
+                {hostOf(item.url) && <span className="muted">{hostOf(item.url)}</span>}
+              </span>
+              <span className="champDocOpen">Open <AppIcon name="chevron-right" size={15} /></span>
+            </a>
+          ))}
+        </div>
+      )}
     </>
   );
 }
