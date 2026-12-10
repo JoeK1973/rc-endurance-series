@@ -2470,3 +2470,422 @@ textarea:focus {
     padding: 36px 24px;
   }
 }
+
+/* ---------- Championship pages ---------- */
+
+.champHeader {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 32px;
+  padding-top: 12px;
+}
+
+.champHeader h1,
+.champHeader .champHeaderLead {
+  position: relative;
+  margin: 0;
+}
+
+.champHeader .sectionTabs {
+  position: relative;
+  margin: 14px 0 0;
+}
+
+.champHeaderGlow {
+  position: absolute;
+  inset: -80px -40px -20px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(640px 280px at 85% 0%, rgba(47, 91, 255, 0.22), transparent 70%);
+}
+
+.champWatermark {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--line);
+  font-family: var(--font-display-stack);
+  font-size: clamp(120px, 18vw, 240px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.champToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -12px 0 18px;
+}
+
+.champSeason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.champSeason .input {
+  width: auto;
+  margin: 0;
+}
+
+.champGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 18px;
+}
+
+.champSkeleton {
+  min-height: 260px;
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-hover) 50%, var(--surface) 70%);
+  background-size: 300% 100%;
+  animation: champShimmer 1.4s ease-in-out infinite;
+}
+
+.champSkeletonShort {
+  min-height: 120px;
+}
+
+@keyframes champShimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .champSkeleton { animation: none; }
+}
+
+.champEmpty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 28px;
+}
+
+.champEmpty > div:not(.champEmptyActions) {
+  flex: 1 1 260px;
+}
+
+.champEmpty h2,
+.champEmpty p {
+  margin: 0 0 4px;
+}
+
+.champEmptyIcon,
+.champLatestIcon,
+.champResultIcon,
+.champDocIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(47, 91, 255, 0.4);
+  border-radius: 14px;
+  background: rgba(47, 91, 255, 0.14);
+  color: var(--eyebrow);
+}
+
+.champEmptyIcon,
+.champDocIcon {
+  width: 52px;
+  height: 52px;
+}
+
+.champEmptyActions {
+  display: flex;
+  gap: 10px;
+}
+
+.champEmptyActions .secondary {
+  margin-left: 0;
+}
+
+/* Round cards */
+
+.champRound {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.champRound:hover {
+  border-color: #34507F;
+  transform: translateY(-2px);
+}
+
+.champRound-next {
+  border-color: rgba(255, 59, 67, 0.5);
+  background: linear-gradient(160deg, rgba(209, 30, 38, 0.16), var(--surface) 60%);
+  box-shadow: 0 20px 50px -25px rgba(209, 30, 38, 0.6);
+}
+
+.champRoundTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.champDate {
+  width: 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.champDate span {
+  color: var(--muted-light);
+  font-family: var(--font-mono-stack);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.champDate strong {
+  font-family: var(--font-display-stack);
+  font-size: 34px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.champPill {
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-mono-stack);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.champPill-results { background: #13261A; border-color: #1F5A32; color: #5BE38A; }
+.champPill-next { background: var(--brand-red); border-color: var(--brand-red); color: #FFFFFF; }
+.champPill-open { background: #111A30; border-color: #263A6E; color: #8FA6FF; }
+
+:root:not([data-theme="dark"]) .champPill-results { background: #e3f4e8; border-color: #9fd3ae; color: #1d6b36; }
+:root:not([data-theme="dark"]) .champPill-open { background: #e6ecff; border-color: #a9b9f0; color: #2a46b8; }
+
+.champRoundNumber {
+  margin-bottom: 6px;
+  color: var(--muted-light);
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.champRoundName {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.champRoundMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.champRoundMeta span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.champRoundMeta svg {
+  flex: none;
+  color: var(--eyebrow);
+}
+
+.champRoundFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.champRoundFoot .secondary {
+  margin-left: 0;
+}
+
+.champBtnGreen {
+  background: transparent;
+  border-color: #1F5A32;
+  color: #5BE38A;
+}
+
+:root:not([data-theme="dark"]) .champBtnGreen {
+  border-color: #6fb886;
+  color: #1d6b36;
+}
+
+/* Results */
+
+.champResults {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.champLatest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  padding: 28px;
+  border-color: rgba(255, 194, 75, 0.35);
+  background: linear-gradient(130deg, rgba(255, 194, 75, 0.1), var(--surface) 55%);
+}
+
+.champLatestIcon {
+  width: 64px;
+  height: 64px;
+  border-color: rgba(255, 194, 75, 0.45);
+  background: rgba(255, 194, 75, 0.12);
+  color: var(--accent-amber);
+}
+
+.champLatestCopy {
+  flex: 1 1 280px;
+}
+
+.champLatestCopy h2 {
+  margin: 4px 0 6px;
+  font-size: clamp(28px, 3.5vw, 38px);
+}
+
+.champLatestCopy p {
+  margin: 0;
+}
+
+.champKickerAmber {
+  color: var(--accent-amber);
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+:root:not([data-theme="dark"]) .champKickerAmber,
+:root:not([data-theme="dark"]) .champLatestIcon { color: #8a5a00; }
+
+.champResultList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.champResultRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+}
+
+.champResultIcon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border-color: #1F5A32;
+  background: #13261A;
+  color: #5BE38A;
+}
+
+:root:not([data-theme="dark"]) .champResultIcon { background: #e3f4e8; border-color: #9fd3ae; color: #1d6b36; }
+
+.champResultCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.champResultCopy .muted {
+  font-size: 13px;
+}
+
+.champResultRow .secondary {
+  margin-left: 0;
+}
+
+/* Regulations */
+
+.champDoc {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  text-decoration: none;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.champDoc:hover {
+  border-color: #34507F;
+  transform: translateY(-2px);
+}
+
+.champDocCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.champDocCopy strong {
+  font-family: var(--font-display-stack);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.champDocCopy .muted {
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+}
+
+.champDocOpen {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--eyebrow);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .champWatermark { display: none; }
+  .champToolbar { justify-content: flex-start; margin-top: -16px; }
+  .champResultRow { flex-wrap: wrap; }
+}
