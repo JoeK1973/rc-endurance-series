@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
 import AppIcon from "@/components/AppIcon";
-import { gradientFor, initialsOf } from "@/lib/identity";
+import { initialsOf } from "@/lib/identity";
+import { teamLivery } from "@/lib/teamColours";
 
-type Team = { id: string; name: string; club?: string | null; manager_id: string };
+type Team = { id: string; name: string; club?: string | null; manager_id: string; primary_colour?: string | null; secondary_colour?: string | null };
 
 export default function FindATeamPage() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -19,7 +20,7 @@ export default function FindATeamPage() {
       const client = createClient();
       const { data: { user } } = await client.auth.getUser();
       if (!user) { window.location.href = "/login"; return; }
-      const { data, error } = await client.from("teams").select("id,name,club,manager_id,looking_for_drivers");
+      const { data, error } = await client.from("teams").select("id,name,club,manager_id,looking_for_drivers,primary_colour,secondary_colour");
       if (error) setError(error.message);
       else setTeams(((data || []) as any[]).filter(t => t.looking_for_drivers === true && t.manager_id !== user.id));
       setLoading(false);
@@ -98,10 +99,12 @@ export default function FindATeamPage() {
         <div className="notice">{error}</div>
       ) : teams.length ? (
         <div className="champGrid">
-          {teams.map((team) => (
+          {teams.map((team) => {
+            const livery = teamLivery(team.primary_colour, team.secondary_colour, team.name);
+            return (
             <article className="card teamCard" key={team.id}>
-              <div className="teamCardBand" style={gradientFor(team.name, 120)}>
-                <div className="teamBannerStripes" aria-hidden="true" />
+              <div className="teamCardBand" style={{ ...livery.band, color: livery.text }}>
+                <div className="teamBannerStripes" aria-hidden="true" style={livery.stripes} />
                 <span className="teamBannerBadge" aria-hidden="true">{initialsOf(team.name, "T")}</span>
               </div>
               <div className="teamCardBody">
@@ -112,7 +115,8 @@ export default function FindATeamPage() {
                 </button>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="card champEmpty">
