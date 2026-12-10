@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
+import AppIcon from "@/components/AppIcon";
+import { gradientFor, initialsOf } from "@/lib/identity";
 
 type Team = { id: string; name: string; club?: string | null; manager_id: string };
 
@@ -81,5 +83,44 @@ export default function FindATeamPage() {
     window.location.href = `/messages/${conversationId}`;
   }
 
-  return <><h1>Find a Team</h1><p className="muted">These teams have explicitly said they are looking for drivers. Contact a team to introduce yourself.</p>{loading ? <p>Loading teams...</p> : error ? <div className="notice">{error}</div> : teams.length ? <div className="grid two space">{teams.map(team => <div className="card" key={team.id}><h2>{team.name}</h2>{team.club && <p className="muted">{team.club}</p>}<button className="btn" disabled={contacting === team.id} onClick={() => void contactTeam(team)}>{contacting === team.id ? "Opening..." : "Contact Team"}</button></div>)}</div> : <div className="card space">There are currently no teams advertising for drivers. Please check again later.</div>}{notice && <p>{notice}</p>}</>;
+  return (
+    <>
+      <div className="pageHeading">
+        <div className="eyebrow">DRIVER MARKET</div>
+        <h1>Find your <span className="homeAccent">team</span></h1>
+        <p className="muted">These teams have said they are looking for drivers. Contact a team to introduce yourself.</p>
+      </div>
+      {loading ? (
+        <div className="champGrid" aria-busy="true">
+          {[0, 1, 2].map((key) => <div className="card champSkeleton" key={key} />)}
+        </div>
+      ) : error ? (
+        <div className="notice">{error}</div>
+      ) : teams.length ? (
+        <div className="champGrid">
+          {teams.map((team) => (
+            <article className="card teamCard" key={team.id}>
+              <div className="teamCardBand" style={gradientFor(team.name, 120)}>
+                <div className="teamBannerStripes" aria-hidden="true" />
+                <span className="teamBannerBadge" aria-hidden="true">{initialsOf(team.name, "T")}</span>
+              </div>
+              <div className="teamCardBody">
+                <h2>{team.name}</h2>
+                <p className="muted">{team.club || "Independent team"}</p>
+                <button className="btn homeBtnBlue" disabled={contacting === team.id} onClick={() => void contactTeam(team)}>
+                  {contacting === team.id ? "Opening..." : "Message team"}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="card champEmpty">
+          <span className="champEmptyIcon"><AppIcon name="users" size={26} /></span>
+          <div><h2>No teams recruiting right now</h2><p className="muted">No teams are advertising for drivers at the moment. Please check again later.</p></div>
+        </div>
+      )}
+      {notice && <p className="notice space">{notice}</p>}
+    </>
+  );
 }
