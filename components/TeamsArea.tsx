@@ -864,7 +864,7 @@ if (shortlistData) {
                 </button>
                 <button type="button" className="card tdBodyshell" onClick={() => { setTab("bodyshell"); setMessage(""); }}>
                   <span className="tdLiveryCar">
-                    <CarSilhouette className={teamClassName} width={110} />
+                    <CarSilhouette className={teamClassName} width={128} />
                   </span>
                   <span className="tdBodyshellCopy">
                     <span className="tdKicker">Bodyshell</span>
