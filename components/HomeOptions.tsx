@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
 import AppIcon from "@/components/AppIcon";
+import HomeHighlights from "@/components/HomeHighlights";
 
 type Role = "driver" | "team_manager" | "admin" | "superuser";
 
@@ -167,6 +168,8 @@ export default function HomeOptions() {
 
       {signedIn && <NextRoundStrip rounds={rounds} />}
 
+      {signedIn && <HomeHighlights signedIn />}
+
       {signedIn && (
         <section className="homeSection">
           <div className="homeSectionHead">
@@ -206,6 +209,8 @@ export default function HomeOptions() {
               ))}
             </div>
           </section>
+
+          <HomeHighlights signedIn={false} />
 
           <section className="homeCta">
             <div className="homeCtaStripes" aria-hidden="true" />

@@ -3876,3 +3876,166 @@ textarea:focus {
     grid-template-columns: repeat(4, minmax(0, 44px));
   }
 }
+
+/* ---------- Home: calendar & teams panels ---------- */
+
+.homeHighlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.homePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px;
+}
+
+.homePanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.homePanelHead h2 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.homePanelList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.homeRoundRow,
+.homeTeamRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+
+.homeTeamRow {
+  border-color: var(--line);
+}
+
+.homeRoundRow.isNext {
+  border-color: rgba(255, 59, 67, 0.35);
+  background: linear-gradient(90deg, rgba(209, 30, 38, 0.16), var(--surface-alt) 60%);
+}
+
+.homeRoundNumber {
+  width: 36px;
+  flex: none;
+  color: var(--muted-light);
+  font-family: var(--font-display-stack);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.homeRoundRow.isNext .homeRoundNumber {
+  color: var(--brand-red-bright);
+}
+
+.homeRowCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.homeRowCopy strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homeRowCopy span {
+  overflow: hidden;
+  color: var(--muted-light);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.homeRoundRow.isNext .homeRowCopy span {
+  color: var(--muted);
+}
+
+.homeTeamBadge {
+  position: relative;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.homeTeamBadgeStripes {
+  position: absolute;
+  top: 0;
+  right: -14px;
+  bottom: 0;
+  width: 34px;
+  transform: skewX(-18deg);
+}
+
+.homeTeamBadgeText {
+  position: relative;
+  font-family: var(--font-display-stack);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.homeTeamRow .secondary {
+  margin-left: 0;
+}
+
+.homeRowSkeleton {
+  height: 62px;
+  border-radius: 12px;
+  background: linear-gradient(100deg, var(--surface-alt) 30%, var(--surface-hover) 50%, var(--surface-alt) 70%);
+  background-size: 300% 100%;
+  animation: champShimmer 1.4s ease-in-out infinite;
+}
+
+.homeRowSkeletonTall {
+  height: 78px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homeRowSkeleton { animation: none; }
+}
+
+.homePanelEmpty,
+.homePanelFoot {
+  margin: 0;
+  font-size: 14px;
+}
+
+.homePanelFoot a {
+  color: var(--eyebrow);
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .homePanel { padding: 20px; }
+  .homeRoundRow, .homeTeamRow { gap: 12px; padding: 12px; }
+  .homeRoundRow .champPill { padding: 5px 8px; }
+}
