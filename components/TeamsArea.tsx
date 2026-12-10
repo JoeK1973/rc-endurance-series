@@ -6,6 +6,8 @@ import { createClient, auth } from "@/lib/firebase/client";
 import BodyshellArea from "@/components/BodyshellArea";
 import RegistrationArea from "@/components/RegistrationArea";
 import AppIcon from "@/components/AppIcon";
+import CarSilhouette from "@/components/CarSilhouette";
+import { gradientFor, initialsOf } from "@/lib/identity";
 import { TEAM_COLOURS, cleanTeamColour, teamColourName, teamLivery } from "@/lib/teamColours";
 
 type Tab = "dashboard" | "find" | "team" | "shortlist" | "bodyshell" | "registration";
@@ -41,6 +43,7 @@ type Availability = {
 type TeamDriver = {
   driver_id: string;
   round_id: string;
+  team_id?: string;
 };
 
 type TeamDriverRequest = {
@@ -73,6 +76,10 @@ export default function TeamsArea({
   const [secondaryColour, setSecondaryColour] = useState("");
   const [teamDescription, setTeamDescription] = useState("");
   const [teamSize, setTeamSize] = useState("");
+  const [liveryApproved, setLiveryApproved] = useState(false);
+  const [liveryImage, setLiveryImage] = useState("");
+  // Entry status per round id, from the team's intents and registrations.
+  const [entryStatus, setEntryStatus] = useState<Record<string, "registered" | "intent">>({});
 
   const [rounds, setRounds] = useState<Round[]>([]);
   const [roundId, setRoundId] = useState("");
@@ -124,7 +131,7 @@ export default function TeamsArea({
     ] = await Promise.all([
       supabase
         .from("teams")
-        .select("id,name,club,class_id,class_name,looking_for_drivers,primary_colour,secondary_colour,description,team_size")
+        .select("id,name,club,class_id,class_name,looking_for_drivers,primary_colour,secondary_colour,description,team_size,livery_status,approved_livery_thumbnail_url,approved_livery_url")
         .eq("manager_id", user.id)
         .maybeSingle(),
 
@@ -147,7 +154,7 @@ export default function TeamsArea({
 
       supabase
         .from("team_drivers")
-        .select("driver_id,round_id"),
+        .select("driver_id,round_id,team_id"),
 
     ]);
 
@@ -161,11 +168,17 @@ export default function TeamsArea({
 
     setProfiles(profileMap);
     setRounds(loadedRounds);
-    setRoundId((current) => current || loadedRounds[0]?.id || "");
+    const todayKey = new Date().toISOString().slice(0, 10);
+    setRoundId((current) => current || (loadedRounds.find((round) => round.event_date >= todayKey) || loadedRounds[0])?.id || "");
 
     setDrivers((driversData || []) as Driver[]);
     setAvailability((availabilityData || []) as Availability[]);
-    setTeamDrivers((teamDriversData || []) as TeamDriver[]);
+    // Only this team's line-ups (the query returns every team's).
+    setTeamDrivers(
+      ((teamDriversData || []) as TeamDriver[]).filter(
+        (item) => !!teamData && item.team_id === teamData.id
+      )
+    );
     // Racing classes come from a server route. If it fails, carry on loading
     // the rest of the team area and just mention the problem.
     let loadedClasses: RacingClass[] = [];
@@ -198,6 +211,8 @@ export default function TeamsArea({
       setSecondaryColour(cleanTeamColour(teamData.secondary_colour));
       setTeamDescription(typeof teamData.description === "string" ? teamData.description : "");
       setTeamSize(Number(teamData.team_size) > 0 ? String(teamData.team_size) : "");
+      setLiveryApproved(teamData.livery_status === "approved");
+      setLiveryImage(teamData.approved_livery_thumbnail_url || teamData.approved_livery_url || "");
 
       const { data: requestsData } = await supabase
         .from("team_driver_requests")
@@ -232,6 +247,42 @@ if (shortlistData) {
     const params = new URLSearchParams(window.location.search);
     if (params.has("registration")) setTab("registration");
   }, []);
+
+  useEffect(() => {
+    if (!teamId) return;
+    let active = true;
+    async function loadEntries() {
+      try {
+        await auth.authStateReady();
+        const user = auth.currentUser;
+        if (!user) return;
+        const token = await user.getIdToken();
+        const headers = { Authorization: `Bearer ${token}` };
+        const [intentResponse, registrationResponse] = await Promise.all([
+          fetch("/api/round-intents", { headers, cache: "no-store" }),
+          fetch("/api/registrations/mine", { headers, cache: "no-store" }),
+        ]);
+        const intentData = intentResponse.ok ? await intentResponse.json() : { intents: [] };
+        const registrationData = registrationResponse.ok ? await registrationResponse.json() : { registrations: [] };
+        const next: Record<string, "registered" | "intent"> = {};
+        for (const intent of intentData.intents || []) {
+          if (intent.round_id && intent.status !== "cancelled") next[intent.round_id] = "intent";
+        }
+        for (const registration of registrationData.registrations || []) {
+          if (!registration.round_id) continue;
+          if (registration.status === "registered") next[registration.round_id] = "registered";
+          else if (["waiting_list", "payment_offer", "payment_pending"].includes(registration.status) && !next[registration.round_id]) {
+            next[registration.round_id] = "intent";
+          }
+        }
+        if (active) setEntryStatus(next);
+      } catch {
+        // The entry strip is informational; leave it as "not entered".
+      }
+    }
+    void loadEntries();
+    return () => { active = false; };
+  }, [teamId]);
 
   const driverCards = useMemo(() => {
     return drivers
@@ -692,19 +743,47 @@ if (shortlistData) {
   // Summary figures for the team dashboard, all from data already loaded.
   const todayKey = new Date().toISOString().slice(0, 10);
   const nextRound = rounds.filter((round) => round.event_date >= todayKey).sort((a, b) => a.event_date.localeCompare(b.event_date))[0] || null;
-  const nextRoundLineup = nextRound ? teamDrivers.filter((item) => item.round_id === nextRound.id).length : 0;
   const pendingInvites = teamRequests.filter((item) => item.status === "pending").length;
+  const sizeNumber = parseInt(teamSize, 10) || 0;
+  const selectedRound = rounds.find((round) => round.id === roundId) || null;
+  const seasonOfRound = (round: Round & { series_year?: number }) => String(round.series_year || round.event_date.slice(0, 4));
+  const season = nextRound ? seasonOfRound(nextRound) : rounds.length ? seasonOfRound(rounds[rounds.length - 1]) : "";
+  const seasonRounds = rounds.filter((round) => seasonOfRound(round) === season);
+  const roundLabel = (round: Round) => {
+    const number = rounds.filter((item) => seasonOfRound(item) === seasonOfRound(round)).findIndex((item) => item.id === round.id) + 1;
+    return `R${number || "?"}`;
+  };
+  const dayMonth = (value: string) => {
+    const date = new Date(`${value}T12:00:00`);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  };
+  const nameOf = (driverId: string) => profiles[driverId]?.name || "Driver";
+  const lineupPending = pendingRequests;
+  const openSeats = sizeNumber > 0 ? Math.max(0, sizeNumber - selectedTeamDrivers.length - lineupPending.length) : 0;
   const teamClassName = classes.find((item) => item.id === teamClassId)?.name || "";
   const livery = teamLivery(primaryColour, secondaryColour, teamName);
   const teamInitials = teamName.trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase() || "").join("") || "T";
 
   return (
     <div className="driverAreaPage teamsAreaPage">
-      <div className="pageHeading">
-        <div className="eyebrow">RC ENDURANCE SERIES / TEAM PORTAL</div>
-        <h1>{teamPageTitles[tab]}</h1>
-        <p className="muted">{tab === "dashboard" ? "Manage your team, find drivers and organise your championship entries." : "Manage your team and championship activity."}</p>
-      </div>
+      {tab === "dashboard" ? (
+        <div className="driverHello">
+          <div>
+            <div className="eyebrow">TEAMS AREA</div>
+            <h1>Team dashboard</h1>
+          </div>
+          <div className="tdHeadActions">
+            <button type="button" className="btn secondary" onClick={() => { setTab("team"); setMessage(""); }}>Edit team</button>
+            <button type="button" className="btn" onClick={() => { setTab("find"); setMessage(""); }}><AppIcon name="users" size={17} />Find a driver</button>
+          </div>
+        </div>
+      ) : (
+        <div className="pageHeading">
+          <div className="eyebrow">RC ENDURANCE SERIES / TEAM PORTAL</div>
+          <h1>{teamPageTitles[tab]}</h1>
+          <p className="muted">Manage your team and championship activity.</p>
+        </div>
+      )}
 
       {tab !== "dashboard" && <div className="driverTabs">
         {tabs.map(([id, label]) => (
@@ -729,62 +808,162 @@ if (shortlistData) {
 
       {tab === "dashboard" && (
         <div className="driverDashboard space">
-          {teamId && (
-            <section className="teamBanner" aria-label="Your team" style={{ ...livery.band, color: livery.text }}>
-              <div className="teamBannerStripes" aria-hidden="true" style={livery.stripes} />
-              <span className="teamBannerBadge" aria-hidden="true">{teamInitials}</span>
-              <div className="teamBannerCopy">
-                <div className="teamBannerName">{teamName || "Your team"}</div>
-                <div className="teamBannerMeta" style={{ color: livery.subtext }}>
-                  {[teamClassName, teamClub].filter(Boolean).join(" · ") || "Team manager"}
-                </div>
-              </div>
-              <span className={`teamBannerFlag${lookingForDrivers ? " on" : ""}`}>
-                {lookingForDrivers ? "Looking for drivers" : "Not recruiting"}
-              </span>
-            </section>
-          )}
-
-          {teamId && (
-            <div className="teamStats">
-              <button type="button" className="card teamStat" onClick={() => { setTab("team"); setMessage(""); }}>
-                <span className="teamStatLabel">{nextRound ? `Line-up · ${nextRound.name}` : "Next round line-up"}</span>
-                <strong>{nextRound ? nextRoundLineup : "–"}</strong>
-                <span className="muted">{nextRound ? (nextRoundLineup === 1 ? "driver confirmed" : "drivers confirmed") : "No upcoming rounds"}</span>
-              </button>
-              <button type="button" className="card teamStat" onClick={() => { setTab("team"); setMessage(""); }}>
-                <span className="teamStatLabel">Invitations</span>
-                <strong className={pendingInvites ? "teamStatAmber" : ""}>{pendingInvites}</strong>
-                <span className="muted">awaiting a driver&apos;s reply</span>
-              </button>
-              <button type="button" className="card teamStat" onClick={() => { setTab("shortlist"); setMessage(""); }}>
-                <span className="teamStatLabel">Shortlist</span>
-                <strong>{shortlist.length}</strong>
-                <span className="muted">{shortlist.length === 1 ? "driver saved" : "drivers saved"}</span>
-              </button>
+          {!teamId ? (
+            <div className="card champEmpty">
+              <span className="champEmptyIcon"><AppIcon name="users" size={26} /></span>
+              <div><h2>No team yet</h2><p className="muted">Your team will appear here once its application has been approved.</p></div>
             </div>
-          )}
+          ) : (
+            <>
+              {seasonRounds.length > 0 && (
+                <section className="card tdEntry" aria-label="Entry status">
+                  <div className="tdEntryHead">
+                    <h2>{season} entry status</h2>
+                    <div className="tdLegend">
+                      <span><i className="registered" />Registered</span>
+                      <span><i className="intent" />Intent sent</span>
+                      <span><i />Not entered</span>
+                    </div>
+                  </div>
+                  <div className="tdEntryGrid">
+                    {seasonRounds.map((round) => {
+                      const state = entryStatus[round.id] || "none";
+                      return (
+                        <button type="button" className={`tdEntryCell ${state}`} key={round.id} onClick={() => { setTab("registration"); setMessage(""); }} title={round.name}>
+                          <span className="tdEntryTop"><strong>{roundLabel(round)}</strong><i /></span>
+                          <span className="tdEntryDate">{dayMonth(round.event_date)}</span>
+                          <span className="tdEntryState">{state === "registered" ? "Registered" : state === "intent" ? "Intent sent" : "Not entered"}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
-          <section className="driverActionsSection">
-            <div className="driverSectionHeading">
-              <h2>Your team tools</h2>
-              <p className="muted">Choose an area to manage your team and racing activity.</p>
-            </div>
-            <div className="driverActionGrid">
-              {teamActions.map((action) => (
-                <button
-                  type="button"
-                  className="card driverActionCard"
-                  key={action.id}
-                  onClick={() => { setTab(action.id); setMessage(""); }}
-                >
-                  <span className="driverActionIcon"><AppIcon name={action.icon} size={22} /></span>
-                  <span className="driverActionCopy"><strong>{action.title}</strong><small>{action.description}</small></span>
-                  <AppIcon name="chevron-right" size={18} />
+              <div className="tdSummaryRow">
+                <button type="button" className="card tdStat" onClick={() => { setTab("team"); setMessage(""); }}>
+                  <span className="tdStatIcon green"><AppIcon name="check-circle" size={20} /></span>
+                  <span className="tdStatCopy">
+                    <strong>{nextRound ? teamDrivers.filter((item) => item.round_id === nextRound.id).length : 0}{sizeNumber > 0 && <small> / {sizeNumber}</small>}</strong>
+                    <span>Drivers confirmed{nextRound ? ` · ${roundLabel(nextRound)}` : ""}</span>
+                  </span>
                 </button>
-              ))}
-            </div>
-          </section>
+                <button type="button" className="card tdStat" onClick={() => { setTab("team"); setMessage(""); }}>
+                  <span className="tdStatIcon amber"><AppIcon name="clock" size={20} /></span>
+                  <span className="tdStatCopy">
+                    <strong className={pendingInvites ? "amber" : ""}>{pendingInvites}</strong>
+                    <span>Awaiting reply</span>
+                  </span>
+                </button>
+                <button type="button" className="card tdStat" onClick={() => { setTab("shortlist"); setMessage(""); }}>
+                  <span className="tdStatIcon blue"><AppIcon name="trophy" size={20} /></span>
+                  <span className="tdStatCopy">
+                    <strong>{shortlist.length}</strong>
+                    <span>Drivers saved to shortlist</span>
+                  </span>
+                </button>
+                <button type="button" className="card tdBodyshell" onClick={() => { setTab("bodyshell"); setMessage(""); }}>
+                  <span className="tdLiveryCar">
+                    <CarSilhouette className={teamClassName} width={110} />
+                  </span>
+                  <span className="tdBodyshellCopy">
+                    <span className="tdKicker">Bodyshell</span>
+                    <strong>{liveryApproved ? "Livery approved" : "Not approved yet"}</strong>
+                    <span className="muted">{liveryApproved ? `Approved for the ${season || "current"} season.` : "Submit your bodyshell for approval."}</span>
+                  </span>
+                  <span className={`tdTick${liveryApproved ? " ok" : ""}`} aria-hidden="true">
+                    <AppIcon name={liveryApproved ? "check-circle" : "chevron-right"} size={18} />
+                  </span>
+                </button>
+              </div>
+
+              <div className="tdPanels">
+                <section className="card tdLineup" aria-label="Round line-up">
+                  <div className="tdLineupHead">
+                    <div>
+                      {selectedRound && <div className="homeKicker homeKickerRed">{roundLabel(selectedRound)} · {selectedRound.name}</div>}
+                      <h2>Round line-up</h2>
+                    </div>
+                    <label className="tdRoundPick">Round<RoundSelect /></label>
+                  </div>
+                  {selectedTeamDrivers.length === 0 && lineupPending.length === 0 && (
+                    <p className="muted">No drivers confirmed or invited for this round yet.</p>
+                  )}
+                  {selectedTeamDrivers.map((driverId) => (
+                    <div className="tdPerson" key={driverId}>
+                      <span className="tdAvatar" style={gradientFor(nameOf(driverId))}>{initialsOf(nameOf(driverId), "D")}</span>
+                      <span className="tdPersonCopy">
+                        <b>{nameOf(driverId)}{driverId === userId && <em> Manager</em>}</b>
+                        <span className="muted">{profiles[driverId]?.club || "Independent"}</span>
+                      </span>
+                      <span className="tdPill ok">Confirmed</span>
+                    </div>
+                  ))}
+                  {lineupPending.map((request) => (
+                    <div className="tdPerson" key={request.id}>
+                      <span className="tdAvatar" style={gradientFor(nameOf(request.driver_id))}>{initialsOf(nameOf(request.driver_id), "D")}</span>
+                      <span className="tdPersonCopy">
+                        <b>{nameOf(request.driver_id)}</b>
+                        <span className="muted">Invitation sent</span>
+                      </span>
+                      <span className="tdPill wait">Pending</span>
+                    </div>
+                  ))}
+                  {(openSeats > 0 || sizeNumber === 0) && (
+                    <button type="button" className="tdFillSeat" onClick={() => { setTab("find"); setMessage(""); }}>
+                      <AppIcon name="users" size={18} />
+                      {sizeNumber > 0
+                        ? `${openSeats} ${openSeats === 1 ? "seat" : "seats"} open — invite a driver`
+                        : "Invite a driver"}
+                    </button>
+                  )}
+                </section>
+
+                <section className="card tdShortlist" aria-label="Shortlist">
+                  <div className="tdLineupHead">
+                    <h2>Shortlist</h2>
+                    <span className="tdCount">{shortlist.length} {shortlist.length === 1 ? "driver" : "drivers"}</span>
+                  </div>
+                  {shortlist.length === 0 ? (
+                    <p className="muted">Save drivers from Find a driver to keep track of them here.</p>
+                  ) : (
+                    shortlist.slice(0, 4).map((driverId) => {
+                      const driver = drivers.find((item) => item.profile_id === driverId);
+                      const status = selectedRound ? availability.find((item) => item.driver_id === driverId && item.round_id === selectedRound.id)?.status : undefined;
+                      const statusText = status === "available_to_drive" ? "available" : status === "reserve" ? "reserve" : status === "unavailable" ? "not available" : status === "have_team" ? "has a team" : "";
+                      const rawClasses: unknown = driver?.classes;
+                      const classes = Array.isArray(rawClasses) ? rawClasses.join(", ") : typeof rawClasses === "string" ? rawClasses : "";
+                      const inTeam = selectedTeamDrivers.includes(driverId);
+                      const invited = lineupPending.some((request) => request.driver_id === driverId);
+                      return (
+                        <div className="tdPerson small" key={driverId}>
+                          <span className="tdAvatar" style={gradientFor(nameOf(driverId))}>{initialsOf(nameOf(driverId), "D")}</span>
+                          <span className="tdPersonCopy">
+                            <b>{nameOf(driverId)}</b>
+                            <span className="muted">
+                              {[classes, statusText && selectedRound ? `${statusText} ${roundLabel(selectedRound)}` : ""].filter(Boolean).join(" · ") || "Driver"}
+                            </span>
+                          </span>
+                          {inTeam ? (
+                            <span className="tdPill ok">In line-up</span>
+                          ) : invited ? (
+                            <span className="tdPill wait">Invited</span>
+                          ) : (
+                            <button type="button" className="btn small homeBtnBlue" disabled={saving || !roundId} onClick={() => void inviteDriver(driverId)}>Invite</button>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                  {shortlist.length > 4 && (
+                    <button type="button" className="homeTextLink driverLinkButton" onClick={() => { setTab("shortlist"); setMessage(""); }}>
+                      See all {shortlist.length} <AppIcon name="chevron-right" size={15} />
+                    </button>
+                  )}
+                </section>
+              </div>
+            </>
+          )}
         </div>
       )}
 
