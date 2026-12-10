@@ -322,13 +322,6 @@ if (shortlistData) {
     if (!error && id) {
       setTeamId(id);
 
-      await supabase
-        .from("profiles")
-        .update({
-          role: "team_manager",
-        })
-        .eq("id", userId);
-
       setMessage("Team saved successfully.");
     } else {
       setMessage(
