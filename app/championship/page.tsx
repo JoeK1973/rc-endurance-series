@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import ChampionshipHeader from "@/components/ChampionshipHeader";
 import AppIcon from "@/components/AppIcon";
+import { currentSeason, useChampionshipData } from "@/lib/useChampionshipData";
 
 type Round = {
   id: string;
@@ -15,6 +16,7 @@ type Round = {
   registration_open?: boolean;
   registration_close_override?: string | null;
   entry_limit?: number;
+  race_hours?: number | null;
 };
 
 type Status = "results" | "next" | "open" | "closed" | "completed";
@@ -44,38 +46,10 @@ function closingDate(round: Round) {
 }
 
 export default function ChampionshipPage() {
-  const [rounds, setRounds] = useState<Round[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [season, setSeason] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        // Rounds come from a public route, so visitors can see the calendar
-        // without signing in.
-        const response = await fetch("/api/public/rounds");
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not load championship rounds.");
-        const loaded = (result.rounds || []) as Round[];
-        if (active) {
-          setRounds(loaded);
-          const today = new Date().toISOString().slice(0, 10);
-          const upcoming = loaded.find((round) => round.event_date >= today);
-          const latest = loaded[loaded.length - 1];
-          const start = upcoming || latest;
-          setSeason(start ? seasonOf(start) : "");
-        }
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Could not load championship rounds.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
-    return () => { active = false; };
-  }, []);
+  const { data, error, loading } = useChampionshipData();
+  const rounds = (data?.rounds || []) as Round[];
+  const [chosenSeason, setSeason] = useState("");
+  const season = chosenSeason || currentSeason(rounds);
 
   const seasons = useMemo(
     () => Array.from(new Set(rounds.map(seasonOf))).sort((a, b) => Number(b) - Number(a)),
@@ -110,11 +84,7 @@ export default function ChampionshipPage() {
 
   return (
     <>
-      <ChampionshipHeader
-        title="Championship Calendar"
-        description="Every round of the season: dates, venues and entry status."
-        watermark={season || undefined}
-      />
+      <ChampionshipHeader season={season || undefined} />
 
       {loading ? (
         <div className="champGrid" aria-busy="true">
@@ -150,7 +120,7 @@ export default function ChampionshipPage() {
                   <span className={`champPill champPill-${status}`}>{statusLabel[status]}</span>
                 </div>
                 <div>
-                  <div className="champRoundNumber">Round {number}</div>
+                  <div className="champRoundNumber">Round {number}{round.race_hours ? ` · ${round.race_hours} hour${round.race_hours === 1 ? "" : "s"}` : ""}</div>
                   <h2 className="champRoundName">{round.name}</h2>
                 </div>
                 <div className="champRoundMeta">

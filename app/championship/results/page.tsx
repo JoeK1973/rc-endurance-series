@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import ChampionshipHeader from "@/components/ChampionshipHeader";
 import AppIcon from "@/components/AppIcon";
+import { useChampionshipData } from "@/lib/useChampionshipData";
 
 type Round = {
   id: string;
@@ -14,39 +15,25 @@ type Round = {
 };
 
 export default function ResultsPage() {
+  const championship = useChampionshipData();
   const [rounds, setRounds] = useState<Round[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [year, setYear] = useState("all");
 
   useEffect(() => {
-    let active = true;
-
-    async function loadResults() {
-      try {
-        // Rounds come from a public route, so visitors can see results
-        // without signing in.
-        const response = await fetch("/api/public/rounds");
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not load championship results.");
-        const published = ((result.rounds || []) as Round[]).filter(
+    if (championship.data) {
+      setRounds(
+        (championship.data.rounds as Round[]).filter(
           (round) => typeof round.results_url === "string" && round.results_url.trim() !== ""
-        );
-        if (active) setRounds(published);
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : "Could not load championship results.");
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
+        )
+      );
+      setLoading(false);
+    } else if (championship.error) {
+      setError(championship.error);
+      setLoading(false);
     }
-
-    void loadResults();
-    return () => {
-      active = false;
-    };
-  }, []);
+  }, [championship.data, championship.error]);
 
   const years = Array.from(new Set(rounds.map(r => String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear())))).sort((a,b) => Number(b)-Number(a));
   // Newest results first.
@@ -62,11 +49,7 @@ export default function ResultsPage() {
 
   return (
     <>
-      <ChampionshipHeader
-        title="Championship Results"
-        description="Published results from completed championship rounds."
-        watermark={year === "all" ? undefined : year}
-      />
+      <ChampionshipHeader season={year === "all" ? undefined : year} />
 
       {loading ? (
         <div className="champGrid" aria-busy="true">

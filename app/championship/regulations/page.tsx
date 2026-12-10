@@ -30,10 +30,7 @@ export default function RegulationsPage() {
 
   return (
     <>
-      <ChampionshipHeader
-        title="Championship Regulations"
-        description="Rules, requirements and guidance for competing in the series."
-      />
+      <ChampionshipHeader />
 
       {loading ? (
         <div className="champGrid" aria-busy="true">
