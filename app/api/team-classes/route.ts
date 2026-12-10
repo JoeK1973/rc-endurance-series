@@ -13,6 +13,8 @@ export async function GET(request: Request) {
       .sort((a, b) => a.name.localeCompare(b.name));
     return Response.json({ classes }, { headers: { "Cache-Control": "no-store" } });
   } catch (error: any) {
+    // Log the underlying reason so it shows up in Vercel's function logs.
+    console.error("GET /api/team-classes failed:", error?.message || error);
     const unauthenticated = error?.message === "UNAUTHENTICATED";
     return Response.json(
       { error: unauthenticated ? "Please sign in again." : "Could not load racing classes." },
