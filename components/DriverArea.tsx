@@ -513,8 +513,9 @@ setNotice(
 
   if (loading) {
     return (
-      <div className="card">
-        <h2>Loading your driver area...</h2>
+      <div className="driverLoading" aria-busy="true" aria-label="Loading your driver area">
+        <div className="card champSkeleton champSkeletonShort" />
+        <div className="card champSkeleton" />
       </div>
     );
   }
@@ -553,11 +554,26 @@ setNotice(
     { id: "requests", title: "Contact Requests", description: "Continue conversations with interested teams.", icon: "users", count: conversations.length },
   ];
 
+  const firstName = (profile.name || "").trim().split(/\s+/)[0] || "";
+  const nextRound = upcoming[0] || null;
+  const nextRoundStatus = nextRound ? availability.find((x) => x.round_id === nextRound.id)?.status || "none" : "none";
+  const statusText = (value: string) => statuses.find((x) => x[0] === value)?.[1] || "Not set";
+  const shortDate = (value: string) => {
+    const date = new Date(`${value}T12:00:00`);
+    return Number.isNaN(date.getTime())
+      ? { month: "", day: value, long: value }
+      : {
+          month: date.toLocaleDateString("en-GB", { month: "short" }).toUpperCase(),
+          day: String(date.getDate()),
+          long: date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long" }),
+        };
+  };
+
   return (
     <div className="driverAreaPage">
       <div className="pageHeading">
         <div className="eyebrow">RC ENDURANCE SERIES / DRIVER PORTAL</div>
-        <h1>{tab === "dashboard" ? "Driver Dashboard" : ({ profile: "My Profile", availability: "My Availability", invitations: "Team Invitations", requests: "Contact Requests" } as Record<string, string>)[tab]}</h1>
+        <h1>{tab === "dashboard" ? (firstName ? `Hello, ${firstName}` : "Driver Dashboard") : ({ profile: "My Profile", availability: "My Availability", invitations: "Team Invitations", requests: "Contact Requests" } as Record<string, string>)[tab]}</h1>
         <p className="muted">{tab === "dashboard" ? "Your racing profile, championship availability and team activity in one place." : "Manage your driver account and championship activity."}</p>
       </div>
 
@@ -596,6 +612,45 @@ setNotice(
 
       {tab === "dashboard" && (
         <div className="driverDashboard space">
+          {invitations.length > 0 && (
+            <div className="driverInviteBanner">
+              <span className="driverInviteIcon"><AppIcon name="inbox" size={22} /></span>
+              <div className="driverInviteCopy">
+                <div className="eyebrow">Team invitation{invitations.length === 1 ? "" : "s"}</div>
+                <strong>
+                  You have {invitations.length} invitation{invitations.length === 1 ? "" : "s"} waiting for a reply
+                </strong>
+              </div>
+              <button type="button" className="btn homeBtnBlue" onClick={() => { setTab("invitations"); setNotice(""); }}>
+                Review
+              </button>
+            </div>
+          )}
+
+          {nextRound && (
+            <section className="driverNextRound" aria-label="Next round">
+              <div className="champDate" aria-hidden="true">
+                <span>{shortDate(nextRound.event_date).month}</span>
+                <strong>{shortDate(nextRound.event_date).day}</strong>
+              </div>
+              <div className="driverNextRoundCopy">
+                <div className="homeKicker homeKickerRed">Next round</div>
+                <div className="homeNextRoundName">{nextRound.name}</div>
+                <div className="muted">
+                  {shortDate(nextRound.event_date).long}
+                  {nextRound.venue ? ` · ${nextRound.venue}` : ""}
+                </div>
+              </div>
+              <div className="driverNextRoundStatus">
+                <span className="muted">Your status</span>
+                <span className={`status ${nextRoundStatus}`}>{statusText(nextRoundStatus)}</span>
+                <button type="button" className="btn secondary small" onClick={() => { setTab("availability"); setNotice(""); }}>
+                  Update availability
+                </button>
+              </div>
+            </section>
+          )}
+
           <section className="driverActionsSection">
             <div className="driverSectionHeading"><h2>Your driver tools</h2><p className="muted">Choose an area to manage your racing activity.</p></div>
             <div className="driverActionGrid">
@@ -615,8 +670,13 @@ setNotice(
             </div>
           </section>
 
-          <div className="card space">
-            <h2>Upcoming rounds</h2>
+          <div className="card space driverUpcoming">
+            <div className="driverUpcomingHead">
+              <h2>Upcoming rounds</h2>
+              <button type="button" className="homeTextLink driverLinkButton" onClick={() => { setTab("availability"); setNotice(""); }}>
+                Set availability <AppIcon name="chevron-right" size={15} />
+              </button>
+            </div>
 
             {!upcoming.length ? (
               <p className="muted">
@@ -628,34 +688,23 @@ setNotice(
                 const a = availability.find(
                   (x) => x.round_id === r.id
                 );
+                const d = shortDate(r.event_date);
 
                 return (
-                  <div
-                    className="roundRow"
-                    key={r.id}
-                  >
-                    <div>
+                  <div className="driverRoundRow" key={r.id}>
+                    <div className="champDate driverRoundDate" aria-hidden="true">
+                      <span>{d.month}</span>
+                      <strong>{d.day}</strong>
+                    </div>
+                    <div className="driverRoundCopy">
                       <b>{r.name}</b>
-
-                      <br />
-
                       <span className="muted">
-                        {r.event_date}
-                        {r.venue
-                          ? ` · ${r.venue}`
-                          : ""}
+                        {d.long}
+                        {r.venue ? ` · ${r.venue}` : ""}
                       </span>
                     </div>
-
-                    <span
-                      className={`status ${
-                        a?.status || "none"
-                      }`}
-                    >
-                      {statuses.find(
-                        (x) =>
-                          x[0] === a?.status
-                      )?.[1] || "Not set"}
+                    <span className={`status ${a?.status || "none"}`}>
+                      {statusText(a?.status || "none")}
                     </span>
                   </div>
                 );

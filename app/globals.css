@@ -2889,3 +2889,354 @@ textarea:focus {
   .champToolbar { justify-content: flex-start; margin-top: -16px; }
   .champResultRow { flex-wrap: wrap; }
 }
+
+/* ---------- Driver & Teams areas ---------- */
+
+.driverLoading {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.driverAreaPage .pageHeading {
+  margin-bottom: 28px;
+}
+
+.driverDashboard {
+  gap: 22px;
+}
+
+.driverTabs {
+  margin-bottom: 28px;
+  padding: 6px;
+  background: var(--surface);
+}
+
+.driverTab {
+  min-height: 44px;
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.driverTab.active {
+  background: var(--tab-active-bg);
+  color: var(--tab-active-text);
+}
+
+/* Tool cards */
+
+.driverActionGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+}
+
+.driverActionCard {
+  padding: 20px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.driverActionCard:hover {
+  border-color: #34507F;
+}
+
+.driverActionCard > svg:last-child {
+  flex: none;
+  color: var(--muted-light);
+}
+
+.driverActionIcon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid rgba(47, 91, 255, 0.4);
+  border-radius: 14px;
+  background: rgba(47, 91, 255, 0.14);
+  color: var(--eyebrow);
+}
+
+.driverActionCopy strong {
+  font-family: var(--font-display-stack);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.driverActionCount,
+.tabBadge {
+  background: var(--brand-red);
+  color: #FFFFFF;
+  font-family: var(--font-mono-stack);
+}
+
+.driverSectionHeading h2 {
+  margin-bottom: 4px;
+}
+
+/* Invitation banner */
+
+.driverInviteBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 1px solid rgba(47, 91, 255, 0.45);
+  border-radius: var(--radius-card);
+  background: linear-gradient(90deg, rgba(47, 91, 255, 0.18), var(--surface) 70%);
+}
+
+.driverInviteIcon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--brand-blue);
+  color: #FFFFFF;
+}
+
+.driverInviteCopy {
+  flex: 1 1 260px;
+}
+
+.driverInviteCopy .eyebrow {
+  margin-bottom: 4px;
+}
+
+/* Next round card */
+
+.driverNextRound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 24px;
+  border: 1px solid rgba(255, 59, 67, 0.4);
+  border-radius: var(--radius-card);
+  background: linear-gradient(150deg, rgba(209, 30, 38, 0.16), var(--surface) 60%);
+}
+
+.driverNextRoundCopy {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.driverNextRoundCopy .homeKicker {
+  margin-bottom: 0;
+}
+
+.driverNextRoundStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.driverNextRoundStatus .secondary {
+  margin-left: 0;
+}
+
+/* Upcoming rounds list */
+
+.driverUpcoming {
+  padding: 24px;
+}
+
+.driverUpcomingHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.driverUpcomingHead h2 {
+  margin: 0;
+}
+
+.driverLinkButton {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.driverRoundRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.driverRoundRow:last-child {
+  border-bottom: 0;
+}
+
+.driverRoundDate {
+  width: 54px;
+  padding: 6px 0;
+}
+
+.driverRoundDate strong {
+  font-size: 26px;
+}
+
+.driverRoundCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.driverRoundCopy .muted {
+  font-size: 13px;
+}
+
+.roundRow,
+.availabilityRow {
+  border-color: var(--line);
+}
+
+/* Team banner */
+
+.teamBanner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(120deg, #D11E26, #5A0B10);
+  color: #FFFFFF;
+}
+
+.teamBannerStripes {
+  position: absolute;
+  top: 0;
+  right: -30px;
+  bottom: 0;
+  width: 200px;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0 20%, transparent 20% 34%, rgba(255, 255, 255, 0.12) 34% 50%, transparent 50%);
+  pointer-events: none;
+}
+
+.teamBannerBadge {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 16px;
+  background: rgba(6, 8, 13, 0.55);
+  font-family: var(--font-display-stack);
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.teamBannerCopy {
+  position: relative;
+  flex: 1 1 240px;
+}
+
+.teamBannerName {
+  font-family: var(--font-display-stack);
+  font-size: clamp(28px, 3.5vw, 36px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.teamBannerMeta {
+  margin-top: 6px;
+  color: #FFD5D7;
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.teamBannerFlag {
+  position: relative;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(6, 8, 13, 0.6);
+  color: #C9D2DF;
+  font-family: var(--font-mono-stack);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.teamBannerFlag.on {
+  color: #5BE38A;
+}
+
+/* Team summary tiles */
+
+.teamStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+
+.teamStat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.teamStat:hover {
+  border-color: #34507F;
+  transform: translateY(-2px);
+}
+
+.teamStatLabel {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teamStat strong {
+  font-family: var(--font-display-stack);
+  font-size: 46px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.teamStat .muted {
+  font-size: 12px;
+}
+
+.teamStatAmber {
+  color: var(--accent-amber);
+}
+
+:root:not([data-theme="dark"]) .teamStatAmber {
+  color: #8a5a00;
+}
