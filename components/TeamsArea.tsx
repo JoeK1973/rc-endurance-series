@@ -498,12 +498,9 @@ if (shortlistData) {
 
   if (loading) {
     return (
-      <div>
-        <h1>Teams</h1>
-
-        <div className="card">
-          Loading team area...
-        </div>
+      <div className="driverLoading" aria-busy="true" aria-label="Loading team area">
+        <div className="card champSkeleton champSkeletonShort" />
+        <div className="card champSkeleton" />
       </div>
     );
   }
@@ -645,6 +642,14 @@ if (shortlistData) {
     { id: "shortlist", title: "My Shortlist", description: "Keep track of drivers you may want to invite to your team.", icon: "trophy" },
   ];
 
+  // Summary figures for the team dashboard, all from data already loaded.
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const nextRound = rounds.filter((round) => round.event_date >= todayKey).sort((a, b) => a.event_date.localeCompare(b.event_date))[0] || null;
+  const nextRoundLineup = nextRound ? teamDrivers.filter((item) => item.round_id === nextRound.id).length : 0;
+  const pendingInvites = teamRequests.filter((item) => item.status === "pending").length;
+  const teamClassName = classes.find((item) => item.id === teamClassId)?.name || "";
+  const teamInitials = teamName.trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase() || "").join("") || "T";
+
   return (
     <div className="driverAreaPage teamsAreaPage">
       <div className="pageHeading">
@@ -676,6 +681,42 @@ if (shortlistData) {
 
       {tab === "dashboard" && (
         <div className="driverDashboard space">
+          {teamId && (
+            <section className="teamBanner" aria-label="Your team">
+              <div className="teamBannerStripes" aria-hidden="true" />
+              <span className="teamBannerBadge" aria-hidden="true">{teamInitials}</span>
+              <div className="teamBannerCopy">
+                <div className="teamBannerName">{teamName || "Your team"}</div>
+                <div className="teamBannerMeta">
+                  {[teamClassName, teamClub].filter(Boolean).join(" · ") || "Team manager"}
+                </div>
+              </div>
+              <span className={`teamBannerFlag${lookingForDrivers ? " on" : ""}`}>
+                {lookingForDrivers ? "Looking for drivers" : "Not recruiting"}
+              </span>
+            </section>
+          )}
+
+          {teamId && (
+            <div className="teamStats">
+              <button type="button" className="card teamStat" onClick={() => { setTab("team"); setMessage(""); }}>
+                <span className="teamStatLabel">{nextRound ? `Line-up · ${nextRound.name}` : "Next round line-up"}</span>
+                <strong>{nextRound ? nextRoundLineup : "–"}</strong>
+                <span className="muted">{nextRound ? (nextRoundLineup === 1 ? "driver confirmed" : "drivers confirmed") : "No upcoming rounds"}</span>
+              </button>
+              <button type="button" className="card teamStat" onClick={() => { setTab("team"); setMessage(""); }}>
+                <span className="teamStatLabel">Invitations</span>
+                <strong className={pendingInvites ? "teamStatAmber" : ""}>{pendingInvites}</strong>
+                <span className="muted">awaiting a driver&apos;s reply</span>
+              </button>
+              <button type="button" className="card teamStat" onClick={() => { setTab("shortlist"); setMessage(""); }}>
+                <span className="teamStatLabel">Shortlist</span>
+                <strong>{shortlist.length}</strong>
+                <span className="muted">{shortlist.length === 1 ? "driver saved" : "drivers saved"}</span>
+              </button>
+            </div>
+          )}
+
           <section className="driverActionsSection">
             <div className="driverSectionHeading">
               <h2>Your team tools</h2>
