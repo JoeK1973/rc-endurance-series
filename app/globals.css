@@ -4087,3 +4087,133 @@ textarea:focus {
 .champHeader .sectionTabs {
   margin-top: 18px;
 }
+
+/* Find a Team cards: class, club, description, rounds needed, seats */
+.teamCardClass {
+  position: relative;
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(6, 8, 13, 0.6);
+  color: #FFFFFF;
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.teamCardBody {
+  gap: 12px;
+}
+
+.teamCardBody p {
+  margin: 0;
+}
+
+.teamCardClub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: -4px !important;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.teamCardClub svg {
+  flex: none;
+  color: var(--eyebrow);
+}
+
+.teamCardText {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.teamCardNeeds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.teamCardNeedsLabel {
+  margin-right: 4px;
+  color: var(--muted-light);
+  font-family: var(--font-mono-stack);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.teamCardRound {
+  padding: 4px 9px;
+  border: 1px solid #263A6E;
+  border-radius: 7px;
+  background: #111A30;
+  color: #B7C6FF;
+  font-family: var(--font-mono-stack);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+:root:not([data-theme="dark"]) .teamCardRound {
+  border-color: #a9b9f0;
+  background: #e6ecff;
+  color: #2a46b8;
+}
+
+.teamCardFoot {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.teamCardBody .teamCardFoot .btn {
+  margin: 0 0 0 auto;
+}
+
+.teamSeats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.teamSeatBars {
+  display: flex;
+  gap: 4px;
+}
+
+.teamSeatBars span {
+  width: 9px;
+  height: 22px;
+  border-radius: 3px;
+  background: #34425C;
+  transform: skewX(-14deg);
+}
+
+.teamSeatBars span.open {
+  background: #5BE38A;
+}
+
+:root:not([data-theme="dark"]) .teamSeatBars span { background: #c5cdd8; }
+:root:not([data-theme="dark"]) .teamSeatBars span.open { background: #23a455; }
+
+.teamFieldHint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.teamSizeInput {
+  max-width: 160px;
+}

@@ -11,7 +11,7 @@ type RoundStatus = "results" | "next" | "open" | "closed" | "completed";
 type Summary = {
   season: string;
   rounds: { id: string; number: number; name: string; event_date: string; venue: string | null; status: RoundStatus }[];
-  teams: { id: string; name: string; club: string | null; class_name: string | null; primary_colour: string | null; secondary_colour: string | null }[];
+  teams: { id: string; name: string; club: string | null; class_name: string | null; primary_colour: string | null; secondary_colour: string | null; seats_open?: number | null }[];
 };
 
 const pillLabel: Record<RoundStatus, string> = {
@@ -103,7 +103,15 @@ export default function HomeHighlights({ signedIn }: { signedIn: boolean }) {
                   </span>
                   <div className="homeRowCopy">
                     <strong>{team.name}</strong>
-                    <span>{[team.class_name, team.club || "Independent"].filter(Boolean).join(" · ")}</span>
+                    <span>
+                      {[
+                        team.class_name,
+                        team.club || "Independent",
+                        typeof team.seats_open === "number" && team.seats_open > 0
+                          ? `${team.seats_open} ${team.seats_open === 1 ? "seat" : "seats"}`
+                          : null,
+                      ].filter(Boolean).join(" · ")}
+                    </span>
                   </div>
                   <Link className="btn secondary small" href={signedIn ? "/find-a-team" : "/login"}>Message</Link>
                 </li>

@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { adminDb } from "@/lib/firebase/admin";
+import { loadRecruitingTeams } from "@/lib/server/recruitingTeams";
 
 // Public summary for the home page: this season's rounds and the teams that
 // are looking for drivers. Firestore only lets signed-in users read rounds
@@ -24,10 +25,7 @@ function closingDate(eventDate: string, override: unknown) {
 export async function GET() {
   try {
     const db = adminDb();
-    const [roundSnap, teamSnap] = await Promise.all([
-      db.collection("rounds").get(),
-      db.collection("teams").where("looking_for_drivers", "==", true).get(),
-    ]);
+    const roundSnap = await db.collection("rounds").get();
 
     const now = new Date();
     const today = now.toISOString().slice(0, 10);
@@ -59,20 +57,7 @@ export async function GET() {
       };
     });
 
-    const teams = teamSnap.docs
-      .map((doc) => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          name: String(data.name || ""),
-          club: typeof data.club === "string" && data.club ? data.club : null,
-          class_name: typeof data.class_name === "string" && data.class_name ? data.class_name : null,
-          primary_colour: typeof data.primary_colour === "string" ? data.primary_colour : null,
-          secondary_colour: typeof data.secondary_colour === "string" ? data.secondary_colour : null,
-        };
-      })
-      .filter((team) => team.name)
-      .sort((a, b) => a.name.localeCompare(b.name));
+    const teams = await loadRecruitingTeams(db);
 
     return Response.json(
       { season, rounds, teams },
