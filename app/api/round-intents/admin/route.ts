@@ -5,11 +5,12 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const db = adminDb();
-    const [intents, rounds] = await Promise.all([db.collection("round_intents").get(), db.collection("rounds").get()]);
+    const [intents, rounds, teams] = await Promise.all([db.collection("round_intents").get(), db.collection("rounds").get(), db.collection("teams").get()]);
     const roundMap = new Map(rounds.docs.map(d => [d.id, d.data()]));
+    const teamMap = new Map(teams.docs.map(d => [d.id, d.data()]));
     const rows = intents.docs.map(d => {
-      const v = d.data(); const round = roundMap.get(v.round_id) || {};
-      return { id: d.id, ...v, status: VALID_STATUSES.includes(v.status) ? v.status : "intends_to_compete", round_name: v.round_name || round.name || "Round", series_year: v.series_year || round.series_year || (round.event_date ? new Date(`${round.event_date}T12:00:00`).getFullYear() : null), created_at: v.created_at?.toDate?.().toISOString() || null };
+      const v = d.data(); const round = roundMap.get(v.round_id) || {}; const team = teamMap.get(v.team_id) || {};
+      return { id: d.id, ...v, class_id: v.class_id || team.class_id || "", class_name: v.class_name || team.class_name || "", status: VALID_STATUSES.includes(v.status) ? v.status : "intends_to_compete", round_name: v.round_name || round.name || "Round", series_year: v.series_year || round.series_year || (round.event_date ? new Date(`${round.event_date}T12:00:00`).getFullYear() : null), created_at: v.created_at?.toDate?.().toISOString() || null };
     });
     rows.sort((a: any,b: any) => Number(b.series_year || 0)-Number(a.series_year || 0) || String(a.round_name).localeCompare(String(b.round_name)) || String(a.team_name).localeCompare(String(b.team_name)));
     return Response.json({ intents: rows });
