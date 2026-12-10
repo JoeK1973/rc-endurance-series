@@ -607,7 +607,7 @@ setNotice(
                   <AppIcon name="chevron-right" size={18} />
                 </button>
               ))}
-              <Link href="/find-a-team" className="card driverActionCard">
+              <Link href="/find-a-team" className="card driverActionCard" style={{ textDecoration: "none", color: "inherit" }}>
                 <span className="driverActionIcon"><AppIcon name="users" size={22} /></span>
                 <span className="driverActionCopy"><strong style={{ textDecoration: "none" }}>Find a Team</strong><small style={{ textDecoration: "none" }}>Contact teams who are looking for drivers.</small></span>
                 <AppIcon name="chevron-right" size={18} />
