@@ -32,7 +32,7 @@ const groups = [
     label: "Operations",
     icon: "clipboard" as const,
     items: [
-      { href: "/admin/registrations", label: "Registrations & Payments" },
+      { href: "/admin/registrations", label: "Registrations" },
     ],
   },
   {
