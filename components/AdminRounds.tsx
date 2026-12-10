@@ -9,12 +9,13 @@ export default function AdminRounds() {
   const [date, setDate] = useState("");
   const [venue, setVenue] = useState("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [filterYear, setFilterYear] = useState(String(new Date().getFullYear()));
   const [closeOverride, setCloseOverride] = useState("");
   const [entryLimit, setEntryLimit] = useState("10");
   const [registrationOpen, setRegistrationOpen] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  const load = async () => { const { data, error } = await createClient().from("rounds").select("*").order("event_date"); if (error) setMessage(error.message); setRounds((data || []) as Round[]); };
+  const load = async () => { const { data, error } = await createClient().from("rounds").select("*").order("event_date"); if (error) setMessage(error.message); const loaded = (data || []) as Round[]; setRounds(loaded); if (loaded.length) setFilterYear(current => loaded.some(r => String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear()) === current) ? current : String(Math.max(...loaded.map(r => Number(r.series_year) || new Date(`${r.event_date}T12:00:00`).getFullYear())))); };
   useEffect(() => { load(); }, []);
   function clear() { setName(""); setDate(""); setVenue(""); setYear(String(new Date().getFullYear())); setCloseOverride(""); setEntryLimit("10"); setRegistrationOpen(true); setEditing(null); }
   async function save(e: React.FormEvent) {
@@ -39,7 +40,7 @@ export default function AdminRounds() {
       {editing && <button type="button" className="btn secondary space" onClick={clear}>Cancel</button>}
       {message && <p className="space" role="status">{message}</p>}
     </form>
-    <div className="card space"><h2>Existing rounds</h2>{!rounds.length ? <p className="muted">No rounds have been added yet.</p> : rounds.map(r => {
+    <div className="card space"><h2>Existing rounds</h2><label>Series year<select className="input" value={filterYear} onChange={e => setFilterYear(e.target.value)}>{Array.from(new Set(rounds.map(r => String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear())))).sort((a,b)=>Number(b)-Number(a)).map(y => <option key={y} value={y}>{y}</option>)}</select></label>{!rounds.filter(r => String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear()) === filterYear).length ? <p className="muted">No rounds have been added yet.</p> : rounds.filter(r => String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear()) === filterYear).map(r => {
       const event = new Date(`${r.event_date}T12:00:00`); const close = r.registration_close_override ? new Date(`${r.registration_close_override}T12:00:00`) : new Date(event.getTime() - 7 * 86400000);
       return <div className="roundRow" key={r.id}><div><b>{r.series_year || event.getFullYear()} — {r.name}</b><br /><span className="muted">{r.event_date}{r.venue ? ` · ${r.venue}` : ""}</span><br /><span className="muted">Registration {r.registration_open === false ? "manually closed" : "enabled"} · closes {close.toLocaleDateString("en-GB")} · limit {r.entry_limit || 10}</span></div><div><button className="btn small" onClick={() => edit(r)}>Edit</button><button className="btn danger small" onClick={() => remove(r.id)}>Delete</button></div></div>;
     })}</div>

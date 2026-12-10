@@ -20,6 +20,7 @@ export default function ManageResultsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [year, setYear] = useState("all");
 
   async function load() {
     setLoading(true);
@@ -120,6 +121,9 @@ export default function ManageResultsPage() {
     setBusy(null);
   }
 
+  const years = Array.from(new Set(rounds.map(r => String((r as any).series_year || new Date(`${r.event_date}T12:00:00`).getFullYear())))).sort((a,b) => Number(b)-Number(a));
+  const visibleRounds = rounds.filter(r => year === "all" || String((r as any).series_year || new Date(`${r.event_date}T12:00:00`).getFullYear()) === year);
+
   return (
     <AdminGuard>
       <>
@@ -138,13 +142,14 @@ export default function ManageResultsPage() {
             Add the external results page for each championship round.
           </p>
 
+          <label>Series year<select className="input" value={year} onChange={e => setYear(e.target.value)}><option value="all">All years</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select></label>
           {loading ? (
             <p className="muted">Loading rounds...</p>
-          ) : !rounds.length ? (
+          ) : !visibleRounds.length ? (
             <p className="muted">No rounds have been added yet.</p>
           ) : (
             <div className="space">
-              {rounds.map((round) => (
+              {visibleRounds.map((round) => (
                 <div className="roundRow" key={round.id}>
                   <div>
                     <b>{round.name}</b>

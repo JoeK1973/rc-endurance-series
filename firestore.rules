@@ -108,6 +108,11 @@ service cloud.firestore {
       allow read, create, update, delete: if false;
     }
 
+    // Round intent records are accessed only through authenticated server API routes.
+    match /round_intents/{intentId} {
+      allow read, create, update, delete: if false;
+    }
+
     // Team applications are only accessed through authenticated server API routes.
     // The routes enforce applicant ownership and admin-only review/approval.
     match /team_applications/{applicationId} {

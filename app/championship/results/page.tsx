@@ -10,12 +10,14 @@ type Round = {
   event_date: string;
   venue: string | null;
   results_url?: string | null;
+  series_year?: number;
 };
 
 export default function ResultsPage() {
   const [rounds, setRounds] = useState<Round[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [year, setYear] = useState("all");
 
   useEffect(() => {
     let active = true;
@@ -58,6 +60,9 @@ export default function ResultsPage() {
     };
   }, []);
 
+  const years = Array.from(new Set(rounds.map(r => String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear())))).sort((a,b) => Number(b)-Number(a));
+  const visibleRounds = rounds.filter(r => year === "all" || String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear()) === year);
+
   return (
     <>
       <div className="pageHeading">
@@ -70,15 +75,17 @@ export default function ResultsPage() {
         <h2>Published results</h2>
         <p className="muted">Select a round to view its published results.</p>
 
+        <label>Series year<select className="input" value={year} onChange={e => setYear(e.target.value)}><option value="all">All years</option>{years.map(y => <option key={y} value={y}>{y}</option>)}</select></label>
+
         {loading ? (
           <p className="muted">Loading results...</p>
         ) : error ? (
           <p className="notice">{error}</p>
-        ) : rounds.length === 0 ? (
+        ) : visibleRounds.length === 0 ? (
           <p className="muted">No round results have been published yet.</p>
         ) : (
           <div className="space">
-            {rounds.map((round) => (
+            {visibleRounds.map((round) => (
               <div className="roundRow" key={round.id}>
                 <div>
                   <b>{round.name}</b>
