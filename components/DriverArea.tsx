@@ -609,7 +609,7 @@ setNotice(
               ))}
               <Link href="/find-a-team" className="card driverActionCard">
                 <span className="driverActionIcon"><AppIcon name="users" size={22} /></span>
-                <span className="driverActionCopy"><strong>Find a Team</strong><small>Contact teams who are looking for drivers.</small></span>
+                <span className="driverActionCopy"><strong style={{ textDecoration: "none" }}>Find a Team</strong><small style={{ textDecoration: "none" }}>Contact teams who are looking for drivers.</small></span>
                 <AppIcon name="chevron-right" size={18} />
               </Link>
             </div>
