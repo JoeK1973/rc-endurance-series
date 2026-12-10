@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
+import NavLink from "@/components/NavLink";
 
 type UserState = {
   email: string;
@@ -61,12 +62,12 @@ export default function AuthNav() {
   if (!state) {
     return (
       <>
-        <Link className="nav" href="/register">
-          Register
-        </Link>
+        <NavLink href="/login">
+          Log in
+        </NavLink>
 
-        <Link className="nav" href="/login">
-          Login
+        <Link className="btn navRegister" href="/register">
+          Register
         </Link>
       </>
     );
@@ -83,20 +84,20 @@ export default function AuthNav() {
 
   return (
     <>
-      <Link className="nav" href="/driver-area">
+      <NavLink href="/driver-area">
         Driver Area
-      </Link>
+      </NavLink>
 
       {isTeamManager && (
-        <Link className="nav" href="/teams">
+        <NavLink href="/teams">
           Teams Area
-        </Link>
+        </NavLink>
       )}
 
       {isAdmin && (
-        <Link className="nav" href="/admin">
+        <NavLink href="/admin">
           Admin Area
-        </Link>
+        </NavLink>
       )}
 
       <button
