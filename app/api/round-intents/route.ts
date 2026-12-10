@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const profile = profileDoc.data() || {};
     const existing = await db.collection("round_intents").where("team_id", "==", teamDoc.id).where("round_id", "==", roundId).limit(1).get();
     const payload = { team_id: teamDoc.id, team_name: team.name || "Unnamed team", manager_id: user.uid, manager_name: profile.full_name || profile.name || user.email, manager_email: user.email || profile.email || "", round_id: roundId, round_name: round.name || "Round", series_year: Number(round.series_year) || new Date(`${round.event_date}T12:00:00`).getFullYear(), updated_at: FieldValue.serverTimestamp() };
-    if (existing.empty) await db.collection("round_intents").add({ ...payload, created_at: FieldValue.serverTimestamp() });
+    if (existing.empty) await db.collection("round_intents").add({ ...payload, status: "intends_to_compete", created_at: FieldValue.serverTimestamp() });
     else await existing.docs[0].ref.set(payload, { merge: true });
     return Response.json({ ok: true, message: `Your intent to enter ${round.name} has been recorded.` });
   } catch (e: any) { return Response.json({ error: e?.message === "UNAUTHENTICATED" ? "Please sign in." : e?.message || "Could not record your intent." }, { status: e?.message === "UNAUTHENTICATED" ? 401 : 500 }); }
