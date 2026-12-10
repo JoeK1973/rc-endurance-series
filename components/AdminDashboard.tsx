@@ -46,11 +46,13 @@ const sections = [
 export default function AdminDashboard() {
   return (
     <div className="adminDashboard">
-      <div className="adminWelcome card">
+      <div className="adminWelcome">
+        <div className="adminWelcomeStripes" aria-hidden="true" />
         <div className="adminWelcomeIcon"><AppIcon name="shield" size={26} /></div>
-        <div>
+        <div className="adminWelcomeCopy">
+          <div className="adminKicker">Race control</div>
           <h2>Welcome to administration</h2>
-          <p className="muted">Choose an area below to manage the RC Endurance Series.</p>
+          <p>Choose an area below to manage the RC Endurance Series.</p>
         </div>
       </div>
 

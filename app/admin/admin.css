@@ -228,3 +228,213 @@
 .dataTable thead th { color: var(--muted); font-size: .86rem; font-weight: 700; }
 .dataTable tbody th { text-align: left; font-weight: 700; }
 .dataTable tbody td { font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   NIGHT STINT: RACE CONTROL
+   Admin pages use amber as their accent so it is always clear you are in
+   the administration area. This file loads after globals.css, so the
+   shared heading and eyebrow styles are restated here.
+========================================================================== */
+
+.adminArea {
+  --admin-accent: #FFC24B;
+  --admin-accent-bg: rgba(255, 194, 75, 0.12);
+  --admin-accent-border: rgba(255, 194, 75, 0.4);
+  --admin-accent-text: #FFD991;
+}
+
+:root:not([data-theme="dark"]) .adminArea {
+  --admin-accent: #8a5a00;
+  --admin-accent-bg: #fbf1dc;
+  --admin-accent-border: #e3c27e;
+  --admin-accent-text: #6b4600;
+}
+
+.eyebrow {
+  color: var(--eyebrow);
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.adminArea .eyebrow {
+  color: var(--admin-accent);
+}
+
+.pageHeading {
+  margin-bottom: 28px;
+}
+
+/* Welcome banner */
+
+.adminWelcome {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 26px 28px;
+  border: 1px solid var(--admin-accent-border);
+  border-radius: var(--radius-card);
+  background: linear-gradient(140deg, var(--admin-accent-bg), var(--surface) 60%);
+}
+
+.adminWelcomeStripes {
+  position: absolute;
+  top: 0;
+  right: -40px;
+  bottom: 0;
+  width: 220px;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, var(--brand-red) 0 24%, transparent 24% 34%, var(--brand-white) 34% 46%, transparent 46% 56%, var(--brand-blue) 56%);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.adminWelcomeIcon,
+.adminSectionIcon {
+  border: 1px solid var(--admin-accent-border);
+  background: var(--admin-accent-bg);
+  color: var(--admin-accent);
+}
+
+.adminWelcomeIcon {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+}
+
+.adminWelcomeCopy {
+  position: relative;
+}
+
+.adminWelcomeCopy h2 {
+  margin: 4px 0 6px;
+  font-size: clamp(28px, 3.5vw, 36px);
+}
+
+.adminWelcomeCopy p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.adminKicker {
+  color: var(--admin-accent);
+  font-family: var(--font-mono-stack);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Section cards */
+
+.adminDashboardGrid {
+  gap: 18px;
+}
+
+.adminSectionCard {
+  padding: 24px;
+}
+
+.adminSectionIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.adminQuickLink {
+  border-radius: 12px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.adminQuickLink:hover {
+  background: var(--surface-hover);
+}
+
+.adminQuickLink strong {
+  font-weight: 600;
+}
+
+.adminQuickLink > svg {
+  color: var(--muted-light);
+}
+
+.adminQuickLink:hover > svg {
+  color: var(--admin-accent);
+}
+
+/* Navigation */
+
+.adminNavigation {
+  padding: 8px;
+  background: var(--surface);
+  border-radius: 16px;
+}
+
+.adminGroupLink {
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.adminGroupLink.active {
+  border-color: var(--admin-accent-border);
+  background: var(--admin-accent-bg);
+  color: var(--admin-accent-text);
+  box-shadow: none;
+}
+
+.adminGroupLink.active svg {
+  color: var(--admin-accent);
+}
+
+.adminSubLink {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.adminSubLink.active {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+  box-shadow: inset 0 -2px 0 var(--admin-accent);
+}
+
+/* Tables and rows used across admin pages */
+
+.dataTable thead th {
+  color: var(--muted-light);
+  font-family: var(--font-mono-stack);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dataTable tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.adminArea .roundRow,
+.adminArea .registrationAdminRow {
+  border-color: var(--line);
+}
+
+.adminArea .card h2 {
+  font-size: 24px;
+}
+
+.adminArea .card h3 {
+  font-size: 19px;
+}
+
+@media (max-width: 650px) {
+  .adminWelcome {
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .adminWelcomeStripes {
+    opacity: 0.15;
+  }
+}
