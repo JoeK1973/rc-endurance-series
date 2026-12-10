@@ -607,8 +607,8 @@ setNotice(
       ) : (
       <div className="pageHeading">
         <div className="eyebrow">RC ENDURANCE SERIES / DRIVER PORTAL</div>
-        <h1>{tab === "dashboard" ? (firstName ? `Hello, ${firstName}` : "Driver Dashboard") : ({ profile: "My Profile", availability: "My Availability", invitations: "Team Invitations", requests: "Contact Requests" } as Record<string, string>)[tab]}</h1>
-        <p className="muted">{tab === "dashboard" ? "Your racing profile, championship availability and team activity in one place." : "Manage your driver account and championship activity."}</p>
+        <h1>{({ profile: "My Profile", availability: "My Availability", invitations: "Team Invitations", requests: "Contact Requests" } as Record<string, string>)[tab]}</h1>
+        <p className="muted">Manage your driver account and championship activity.</p>
       </div>
       )}
 
