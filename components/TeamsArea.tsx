@@ -931,7 +931,8 @@ if (shortlistData) {
                       const driver = drivers.find((item) => item.profile_id === driverId);
                       const status = selectedRound ? availability.find((item) => item.driver_id === driverId && item.round_id === selectedRound.id)?.status : undefined;
                       const statusText = status === "available_to_drive" ? "available" : status === "reserve" ? "reserve" : status === "unavailable" ? "not available" : status === "have_team" ? "has a team" : "";
-                      const classes = Array.isArray(driver?.classes) ? driver!.classes.join(", ") : (driver?.classes as unknown as string) || "";
+                      const rawClasses: unknown = driver?.classes;
+                      const classes = Array.isArray(rawClasses) ? rawClasses.join(", ") : typeof rawClasses === "string" ? rawClasses : "";
                       const inTeam = selectedTeamDrivers.includes(driverId);
                       const invited = lineupPending.some((request) => request.driver_id === driverId);
                       return (
