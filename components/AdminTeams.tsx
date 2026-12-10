@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { auth, createClient } from "@/lib/firebase/client";
+import { teamLivery } from "@/lib/teamColours";
 
-type Team = { id: string; name: string; manager_id: string; club?: string | null; created_at?: string };
+type Team = { id: string; name: string; manager_id: string; club?: string | null; created_at?: string; primary_colour?: string | null; secondary_colour?: string | null };
 type Profile = { id: string; name?: string | null; email?: string | null; role?: string };
 
 export default function AdminTeams() {
@@ -97,7 +98,10 @@ export default function AdminTeams() {
             const editing = editingId === team.id;
             const busy = busyId === team.id;
             return (
-              <div key={team.id} className="card space">
+              <div key={team.id} className="card space adminTeamCard">
+                <div className="adminTeamBar" aria-hidden="true" style={teamLivery(team.primary_colour, team.secondary_colour, team.name).band}>
+                  <div className="teamBannerStripes" style={teamLivery(team.primary_colour, team.secondary_colour, team.name).stripes} />
+                </div>
                 <div className="actionRow" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
                     {editing ? (

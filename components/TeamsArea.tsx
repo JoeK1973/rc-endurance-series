@@ -6,6 +6,7 @@ import { createClient, auth } from "@/lib/firebase/client";
 import BodyshellArea from "@/components/BodyshellArea";
 import RegistrationArea from "@/components/RegistrationArea";
 import AppIcon from "@/components/AppIcon";
+import { TEAM_COLOURS, cleanTeamColour, teamColourName, teamLivery } from "@/lib/teamColours";
 
 type Tab = "dashboard" | "find" | "team" | "shortlist" | "bodyshell" | "registration";
 
@@ -68,6 +69,8 @@ export default function TeamsArea({
   const [teamClassId, setTeamClassId] = useState("");
   const [classes, setClasses] = useState<RacingClass[]>([]);
   const [lookingForDrivers, setLookingForDrivers] = useState(false);
+  const [primaryColour, setPrimaryColour] = useState("");
+  const [secondaryColour, setSecondaryColour] = useState("");
 
   const [rounds, setRounds] = useState<Round[]>([]);
   const [roundId, setRoundId] = useState("");
@@ -119,7 +122,7 @@ export default function TeamsArea({
     ] = await Promise.all([
       supabase
         .from("teams")
-        .select("id,name,club,class_id,class_name,looking_for_drivers")
+        .select("id,name,club,class_id,class_name,looking_for_drivers,primary_colour,secondary_colour")
         .eq("manager_id", user.id)
         .maybeSingle(),
 
@@ -189,6 +192,8 @@ export default function TeamsArea({
       setTeamClub(teamData.club || "");
       setTeamClassId(teamData.class_id || "");
       setLookingForDrivers(teamData.looking_for_drivers === true);
+      setPrimaryColour(cleanTeamColour(teamData.primary_colour));
+      setSecondaryColour(cleanTeamColour(teamData.secondary_colour));
 
       const { data: requestsData } = await supabase
         .from("team_driver_requests")
@@ -342,7 +347,22 @@ if (shortlistData) {
     if (!error && id) {
       setTeamId(id);
 
-      setMessage("Team saved successfully.");
+      // Colours are saved separately, so team details still save even if
+      // the colour update is refused.
+      const colourUpdate: Record<string, string> = {};
+      if (primaryColour) colourUpdate.primary_colour = primaryColour;
+      if (secondaryColour) colourUpdate.secondary_colour = secondaryColour;
+      let colourError: any = null;
+      if (Object.keys(colourUpdate).length) {
+        const colourResult = await supabase.from("teams").update(colourUpdate).eq("id", id);
+        colourError = colourResult.error;
+      }
+
+      setMessage(
+        colourError
+          ? `Team details saved, but the team colours could not be saved (${colourError.message || "permission denied"}).`
+          : "Team saved successfully."
+      );
     } else {
       setMessage(
         error?.message || "Could not save team."
@@ -668,6 +688,7 @@ if (shortlistData) {
   const nextRoundLineup = nextRound ? teamDrivers.filter((item) => item.round_id === nextRound.id).length : 0;
   const pendingInvites = teamRequests.filter((item) => item.status === "pending").length;
   const teamClassName = classes.find((item) => item.id === teamClassId)?.name || "";
+  const livery = teamLivery(primaryColour, secondaryColour, teamName);
   const teamInitials = teamName.trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase() || "").join("") || "T";
 
   return (
@@ -702,12 +723,12 @@ if (shortlistData) {
       {tab === "dashboard" && (
         <div className="driverDashboard space">
           {teamId && (
-            <section className="teamBanner" aria-label="Your team">
-              <div className="teamBannerStripes" aria-hidden="true" />
+            <section className="teamBanner" aria-label="Your team" style={{ ...livery.band, color: livery.text }}>
+              <div className="teamBannerStripes" aria-hidden="true" style={livery.stripes} />
               <span className="teamBannerBadge" aria-hidden="true">{teamInitials}</span>
               <div className="teamBannerCopy">
                 <div className="teamBannerName">{teamName || "Your team"}</div>
-                <div className="teamBannerMeta">
+                <div className="teamBannerMeta" style={{ color: livery.subtext }}>
                   {[teamClassName, teamClub].filter(Boolean).join(" · ") || "Team manager"}
                 </div>
               </div>
@@ -877,6 +898,47 @@ if (shortlistData) {
                 placeholder="Optional club name"
               />
             </label>
+
+            <fieldset className="teamColourField">
+              <legend>Team colours</legend>
+              <p className="muted">Your primary colour fills your team bar across the site and the secondary colour forms its stripes. You can use the same colour for both.</p>
+
+              <div className="teamColourPreview" style={{ ...livery.band, color: livery.text }} aria-hidden="true">
+                <div className="teamBannerStripes" style={livery.stripes} />
+                <span className="teamBannerBadge">{teamInitials}</span>
+                <span className="teamColourPreviewName">{teamName || "Your team"}</span>
+              </div>
+
+              {([
+                ["Primary colour", primaryColour, setPrimaryColour],
+                ["Secondary colour", secondaryColour, setSecondaryColour],
+              ] as const).map(([label, value, setValue]) => (
+                <div className="teamColourGroup" key={label}>
+                  <div className="teamColourLabel">
+                    {label}
+                    <span className="muted">{value ? teamColourName(value) : "Not chosen"}</span>
+                  </div>
+                  <div className="teamSwatches" role="radiogroup" aria-label={label}>
+                    {TEAM_COLOURS.map((colour) => {
+                      const selected = value === colour.hex.toUpperCase();
+                      return (
+                        <button
+                          type="button"
+                          key={colour.hex}
+                          role="radio"
+                          aria-checked={selected}
+                          aria-label={colour.name}
+                          title={colour.name}
+                          className={`teamSwatch${selected ? " selected" : ""}`}
+                          style={{ background: colour.hex }}
+                          onClick={() => setValue(colour.hex.toUpperCase())}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </fieldset>
 
             <label className="checkboxLabel space">
               <input
