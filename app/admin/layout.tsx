@@ -5,5 +5,6 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  // The wrapper lets admin pages use the amber "race control" accent.
+  return <div className="adminArea">{children}</div>;
 }

@@ -21,6 +21,13 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
     void check();
   }, []);
 
-  if (allowed !== true) return <p className="muted">Checking permissions...</p>;
+  if (allowed !== true) {
+    return (
+      <div className="driverLoading" aria-busy="true" aria-label="Checking permissions">
+        <div className="card champSkeleton champSkeletonShort" />
+        <div className="card champSkeleton" />
+      </div>
+    );
+  }
   return <>{children}</>;
 }
