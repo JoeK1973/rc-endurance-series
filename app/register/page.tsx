@@ -1,15 +1,10 @@
-import Link from "next/link";
 import AuthForm from "@/components/AuthForm";
+import AuthShell from "@/components/AuthShell";
 
 export default function RegisterPage() {
   return (
-    <>
-      <h1>Register</h1>
-      <p className="muted">Create your RC Endurance Series account.</p>
+    <AuthShell mode="register">
       <AuthForm mode="register" />
-      <p className="space">
-        Already registered? <Link href="/login">Login here</Link>.
-      </p>
-    </>
+    </AuthShell>
   );
 }

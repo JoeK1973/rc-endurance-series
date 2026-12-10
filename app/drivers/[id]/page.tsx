@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/firebase/client";
+import { gradientFor, initialsOf } from "@/lib/identity";
 
 type Driver = {
   profile_id: string;
@@ -232,10 +233,9 @@ export default function DriverProfilePage() {
   if (loading) {
     return (
       <>
-        <h1>Driver Profile</h1>
-
-        <div className="card">
-          <p className="muted">Loading driver profile...</p>
+        <div className="driverLoading" aria-busy="true" aria-label="Loading driver profile">
+          <div className="card champSkeleton champSkeletonShort" />
+          <div className="card champSkeleton" />
         </div>
       </>
     );
@@ -257,46 +257,55 @@ export default function DriverProfilePage() {
     );
   }
 
+  const classList = Array.isArray(driver.classes)
+    ? driver.classes
+    : (driver.classes || "").split(",").map((item) => item.trim()).filter(Boolean);
+
   return (
     <>
-      <h1>{profile.name || "Driver Profile"}</h1>
-
-      <div className="card space">
-        <p className="muted">
-          {profile.club || "Independent driver"}
-        </p>
-
-        {driver.experience && (
-          <p>
-            <strong>Experience:</strong> {driver.experience}
-          </p>
-        )}
-
-        {driver.endurance_experience && (
-          <p>
-            <strong>Endurance experience:</strong>{" "}
-            {driver.endurance_experience}
-          </p>
-        )}
-
-        {driver.classes && (
-          <p>
-            <strong>Classes:</strong>{" "}
-            {Array.isArray(driver.classes)
-              ? driver.classes.join(", ")
-              : driver.classes}
-          </p>
-        )}
-
-        {driver.bio && (
-          <div className="space">
-            <strong>About the driver</strong>
-            <p>{driver.bio}</p>
+      <section className="profileBanner">
+        <span className="profileAvatar" style={gradientFor(profile.name)} aria-hidden="true">
+          {initialsOf(profile.name, "D")}
+        </span>
+        <div className="profileBannerCopy">
+          <div className="eyebrow">DRIVER PROFILE</div>
+          <h1>{profile.name || "Driver"}</h1>
+          <div className="profileMeta">
+            <span>{profile.club || "Independent driver"}</span>
+            {classList.map((item) => <span className="profileClass" key={item}>{item}</span>)}
           </div>
-        )}
-      </div>
+        </div>
+      </section>
 
-      <form onSubmit={contactDriver} className="card space">
+      <div className="profileLayout">
+        <div className="card profileDetails">
+          {driver.experience && (
+            <div>
+              <h3>Racing experience</h3>
+              <p>{driver.experience}</p>
+            </div>
+          )}
+
+          {driver.endurance_experience && (
+            <div>
+              <h3>Endurance experience</h3>
+              <p>{driver.endurance_experience}</p>
+            </div>
+          )}
+
+          {driver.bio && (
+            <div>
+              <h3>About the driver</h3>
+              <p>{driver.bio}</p>
+            </div>
+          )}
+
+          {!driver.experience && !driver.endurance_experience && !driver.bio && (
+            <p className="muted">This driver hasn&apos;t added any details yet.</p>
+          )}
+        </div>
+
+      <form onSubmit={contactDriver} className="card profileContact">
         <h2>Contact this driver</h2>
 
         <p className="muted">
@@ -349,6 +358,7 @@ export default function DriverProfilePage() {
           <p className="muted">{contactMessage}</p>
         )}
       </form>
+      </div>
     </>
   );
 }
