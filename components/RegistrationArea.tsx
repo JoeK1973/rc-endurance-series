@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { auth, createClient } from "@/lib/firebase/client";
 
 type Round = { id: string; name: string; event_date: string; venue?: string | null; series_year?: number };
-type Intent = { id: string; round_id: string; round_name: string; series_year: number };
+type Intent = { id: string; round_id: string; round_name: string; series_year: number; status?: "intends_to_compete" | "waiting_list" | "cancelled" };
 export default function RegistrationArea() {
   const [rounds, setRounds] = useState<Round[]>([]);
   const [intents, setIntents] = useState<Intent[]>([]);
@@ -22,6 +22,19 @@ export default function RegistrationArea() {
     try { setBusy(round.id); setMessage(""); const idToken = await token(); const response = await fetch("/api/round-intents", { method: "POST", headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ roundId: round.id }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not record your intent."); setMessage(data.message || "Your intent has been recorded."); await load(); }
     catch (e: any) { setMessage(e.message || "Could not record your intent."); } finally { setBusy(""); }
   }
+  async function cancel(intent: Intent) {
+    if (!window.confirm("Cancel your team's intent to enter this round?")) return;
+    try {
+      setBusy(intent.round_id); setMessage("");
+      const idToken = await token();
+      const response = await fetch("/api/round-intents", { method: "PATCH", headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ intentId: intent.id, action: "cancel" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not cancel your intent.");
+      setMessage(data.message || "Your intent has been cancelled.");
+      await load();
+    } catch (e: any) { setMessage(e.message || "Could not cancel your intent."); }
+    finally { setBusy(""); }
+  }
   const byRound = new Map(intents.map(i => [i.round_id, i]));
-  return <div className="space"><div className="card"><h2>Register Your Intent to Enter</h2><p className="muted">Let the organisers know which rounds your team is interested in entering. This is not a paid registration and does not reserve an entry place. The team manager's contact details will be shared with the organisers for follow-up.</p></div>{message && <div className="card" role="status">{message}</div>}{!rounds.length && <div className="card muted">No rounds have been published yet.</div>}{rounds.map(round => { const intent = byRound.get(round.id); const date = new Date(`${round.event_date}T12:00:00`); return <div className="card registrationRoundCard" key={round.id}><div className="roundRow"><div><h3>{round.series_year || date.getFullYear()} — {round.name}</h3><span className="muted">{round.event_date}{round.venue ? ` · ${round.venue}` : ""}</span></div><button className="btn" disabled={!!busy} onClick={() => register(round)}>{busy === round.id ? "Saving…" : intent ? "Update intent" : "Register intent"}</button></div>{intent && <p className="muted">Your team's intent to enter is recorded.</p>}</div>; })}</div>;
+  return <div className="space"><div className="card"><h2>Register Your Intent to Enter</h2><p className="muted">Let the organisers know which rounds your team is interested in entering. This is not a paid registration and does not reserve an entry place. The team manager's contact details will be shared with the organisers for follow-up.</p></div>{message && <div className="card" role="status">{message}</div>}{!rounds.length && <div className="card muted">No rounds have been published yet.</div>}{rounds.map(round => { const intent = byRound.get(round.id); const activeIntent = intent && intent.status !== "cancelled"; const date = new Date(`${round.event_date}T12:00:00`); return <div className="card registrationRoundCard" key={round.id}><div className="roundRow"><div><h3>{round.series_year || date.getFullYear()} — {round.name}</h3><span className="muted">{round.event_date}{round.venue ? ` · ${round.venue}` : ""}</span></div><div className="actionRow"><button className="btn" disabled={!!busy} onClick={() => register(round)}>{busy === round.id ? "Saving…" : activeIntent ? "Update intent" : intent ? "Register intent again" : "Register intent"}</button>{activeIntent && <button className="btn danger small" disabled={!!busy} onClick={() => cancel(intent)}>Cancel intent</button>}</div></div>{activeIntent && <p className="muted">Your team's intent to enter is recorded. Please complete your entry on the BRCA website.</p>}{intent?.status === "cancelled" && <p className="muted">Your team's intent has been cancelled.</p>}</div>; })}</div>;
 }
