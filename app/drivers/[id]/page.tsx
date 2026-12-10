@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/firebase/client";
 import { gradientFor, initialsOf } from "@/lib/identity";
+import AppIcon from "@/components/AppIcon";
 
 type Driver = {
   profile_id: string;
@@ -23,6 +24,7 @@ type Round = {
   id: string;
   name: string;
   event_date?: string | null;
+  series_year?: number;
 };
 
 export default function DriverProfilePage() {
@@ -43,6 +45,11 @@ export default function DriverProfilePage() {
   );
   const [sending, setSending] = useState(false);
   const [contactMessage, setContactMessage] = useState("");
+  const [availability, setAvailability] = useState<Record<string, string>>({});
+  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [canShortlist, setCanShortlist] = useState(false);
+  const [shortlisted, setShortlisted] = useState(false);
+  const [shortlistBusy, setShortlistBusy] = useState(false);
 
   useEffect(() => {
     async function loadDriver() {
@@ -82,9 +89,30 @@ export default function DriverProfilePage() {
 
         supabase
           .from("rounds")
-          .select("id,name,event_date")
+          .select("id,name,event_date,series_year")
           .order("event_date"),
       ]);
+
+      // Availability, and whether the viewer manages a team (for the
+      // shortlist button). These are extras, so failures are ignored.
+      const [{ data: availabilityData }, { data: { user } }] = await Promise.all([
+        supabase.from("driver_availability").select("round_id,status").eq("driver_id", id),
+        supabase.auth.getUser(),
+      ]);
+      const availabilityMap: Record<string, string> = {};
+      ((availabilityData || []) as { round_id: string; status: string }[]).forEach((row) => {
+        availabilityMap[row.round_id] = row.status;
+      });
+      setAvailability(availabilityMap);
+      if (user) {
+        setViewerId(user.id);
+        const [{ data: viewerTeam }, { data: shortlistRow }] = await Promise.all([
+          supabase.from("teams").select("id").eq("manager_id", user.id).maybeSingle(),
+          supabase.from("team_shortlist").select("driver_id").eq("manager_id", user.id).eq("driver_id", id).maybeSingle(),
+        ]);
+        setCanShortlist(!!viewerTeam && user.id !== id);
+        setShortlisted(!!shortlistRow);
+      }
 
       if (driverError) {
         setErrorMessage(driverError.message);
@@ -111,7 +139,9 @@ export default function DriverProfilePage() {
       setRounds(loadedRounds);
 
       if (loadedRounds.length > 0) {
-        setRoundId(loadedRounds[0].id);
+        const todayKey = new Date().toISOString().slice(0, 10);
+        const next = loadedRounds.find((round) => (round.event_date || "") >= todayKey);
+        setRoundId((next || loadedRounds[0]).id);
       }
 
       setLoading(false);
@@ -230,6 +260,21 @@ export default function DriverProfilePage() {
     router.push(`/messages/${conversationId}`);
   }
 
+  async function toggleShortlist() {
+    if (!viewerId) return;
+    setShortlistBusy(true);
+    const supabase = createClient();
+    const { error } = shortlisted
+      ? await supabase.from("team_shortlist").delete().eq("manager_id", viewerId).eq("driver_id", id)
+      : await supabase.from("team_shortlist").upsert({ manager_id: viewerId, driver_id: id }, { onConflict: "manager_id,driver_id" });
+    setShortlistBusy(false);
+    if (error) {
+      setContactMessage(error.message);
+      return;
+    }
+    setShortlisted(!shortlisted);
+  }
+
   if (loading) {
     return (
       <>
@@ -261,52 +306,104 @@ export default function DriverProfilePage() {
     ? driver.classes
     : (driver.classes || "").split(",").map((item) => item.trim()).filter(Boolean);
 
+  // Upcoming rounds in the current season, numbered as on the calendar.
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const seasonKey = (round: Round) => String(round.series_year || (round.event_date || "").slice(0, 4));
+  const nextRound = rounds.find((round) => (round.event_date || "") >= todayKey);
+  const season = nextRound ? seasonKey(nextRound) : rounds.length ? seasonKey(rounds[rounds.length - 1]) : "";
+  const seasonRounds = rounds.filter((round) => seasonKey(round) === season);
+  const roundLabel = (round: Round) => `R${seasonRounds.findIndex((item) => item.id === round.id) + 1}`;
+  const upcomingInSeason = seasonRounds.filter((round) => (round.event_date || "") >= todayKey);
+  const dayMonth = (value?: string | null) => {
+    const date = new Date(`${value}T12:00:00`);
+    return value && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+  };
+  const statusInfo: Record<string, [string, string]> = {
+    available_to_drive: ["Drive", "drive"],
+    reserve: ["Reserve", "reserve"],
+    have_team: ["In a team", "team"],
+    unavailable: ["Out", "out"],
+  };
+  const openToOffers = upcomingInSeason.some((round) => ["available_to_drive", "reserve"].includes(availability[round.id]));
+
   return (
     <>
       <section className="profileBanner">
+        <button type="button" className="profileBack" onClick={() => router.back()}>← Back</button>
         <span className="profileAvatar" style={gradientFor(profile.name)} aria-hidden="true">
           {initialsOf(profile.name, "D")}
         </span>
         <div className="profileBannerCopy">
-          <div className="eyebrow">DRIVER PROFILE</div>
+          <div className={`profileStatus${openToOffers ? " open" : ""}`}>
+            {openToOffers ? "● Available · open to offers" : "Driver profile"}
+          </div>
           <h1>{profile.name || "Driver"}</h1>
           <div className="profileMeta">
-            <span>{profile.club || "Independent driver"}</span>
+            <span className="profileClub"><AppIcon name="pin" size={15} />{profile.club || "Independent driver"}</span>
             {classList.map((item) => <span className="profileClass" key={item}>{item}</span>)}
           </div>
         </div>
+        {canShortlist && (
+          <button type="button" className={`profileShortlist${shortlisted ? " on" : ""}`} disabled={shortlistBusy} onClick={() => void toggleShortlist()} aria-pressed={shortlisted}>
+            <AppIcon name="trophy" size={16} />
+            {shortlisted ? "Shortlisted" : "Add to shortlist"}
+          </button>
+        )}
       </section>
 
       <div className="profileLayout">
-        <div className="card profileDetails">
-          {driver.experience && (
-            <div>
-              <h3>Racing experience</h3>
-              <p>{driver.experience}</p>
-            </div>
+        <div className="profileMain">
+          {upcomingInSeason.length > 0 && (
+            <section className="card profileAvailability">
+              <h2>Availability · {season}</h2>
+              <div className="profileAvailGrid">
+                {upcomingInSeason.map((round) => {
+                  const [label, tone] = statusInfo[availability[round.id]] || ["Not set", "none"];
+                  return (
+                    <div className={`profileAvailCell ${tone}`} key={round.id} title={round.name}>
+                      <strong>{roundLabel(round)}</strong>
+                      <span>{dayMonth(round.event_date)}</span>
+                      <em>{label}</em>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
-          {driver.endurance_experience && (
-            <div>
-              <h3>Endurance experience</h3>
-              <p>{driver.endurance_experience}</p>
-            </div>
-          )}
+          <section className="card profileDetails">
+            {(driver.experience || driver.endurance_experience) && (
+              <div className="profileExperience">
+                {driver.experience && (
+                  <div>
+                    <h3><span className="profileIcon blue"><AppIcon name="clock" size={16} /></span>Racing experience</h3>
+                    <p>{driver.experience}</p>
+                  </div>
+                )}
+                {driver.endurance_experience && (
+                  <div>
+                    <h3><span className="profileIcon red"><AppIcon name="flag" size={16} /></span>Endurance experience</h3>
+                    <p>{driver.endurance_experience}</p>
+                  </div>
+                )}
+              </div>
+            )}
 
-          {driver.bio && (
-            <div>
-              <h3>About the driver</h3>
-              <p>{driver.bio}</p>
-            </div>
-          )}
+            {driver.bio && (
+              <div className="profileAbout">
+                <h3>About</h3>
+                <p>{driver.bio}</p>
+              </div>
+            )}
 
-          {!driver.experience && !driver.endurance_experience && !driver.bio && (
-            <p className="muted">This driver hasn&apos;t added any details yet.</p>
-          )}
+            {!driver.experience && !driver.endurance_experience && !driver.bio && (
+              <p className="muted">This driver hasn&apos;t added any details yet.</p>
+            )}
+          </section>
         </div>
 
       <form onSubmit={contactDriver} className="card profileContact">
-        <h2>Contact this driver</h2>
+        <h2>Start a conversation</h2>
 
         <p className="muted">
           Start a conversation with this driver about joining
@@ -327,9 +424,9 @@ export default function DriverProfilePage() {
             </option>
           )}
 
-          {rounds.map((round) => (
+          {(upcomingInSeason.length ? upcomingInSeason : rounds).map((round) => (
             <option key={round.id} value={round.id}>
-              {round.name}
+              {seasonRounds.includes(round) ? `${roundLabel(round)} · ` : ""}{round.name}{round.event_date ? ` · ${dayMonth(round.event_date)}` : ""}
             </option>
           ))}
         </select>
@@ -345,13 +442,13 @@ export default function DriverProfilePage() {
         />
 
         <button
-          className="btn space"
+          className="btn homeBtnBlue profileSend"
           type="submit"
           disabled={sending || rounds.length === 0}
         >
           {sending
             ? "Sending..."
-            : "Start conversation"}
+            : <><AppIcon name="message" size={16} /> Send message</>}
         </button>
 
         {contactMessage && (

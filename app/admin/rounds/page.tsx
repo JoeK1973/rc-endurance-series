@@ -7,9 +7,9 @@ export default function AdminRoundsPage() {
     <AdminGuard>
       <>
         <div className="pageHeading">
-          <div className="eyebrow">ADMINISTRATION / CHAMPIONSHIP</div>
-          <h1>Manage Rounds</h1>
-          <p className="muted">Create and manage championship rounds, venues and registration settings.</p>
+          <div className="eyebrow">ADMIN / CHAMPIONSHIP</div>
+          <h1>Rounds</h1>
+          <p className="muted">Dates, venues, race lengths and entry limits. Pick a round to edit it.</p>
         </div>
         <AdminTabs />
         <AdminRounds />

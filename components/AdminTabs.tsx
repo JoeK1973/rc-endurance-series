@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import AppIcon from "@/components/AppIcon";
 
-const groups = [
+export const adminGroups = [
   {
     id: "championship",
     label: "Championship",
@@ -46,39 +44,11 @@ const groups = [
   },
 ];
 
+/**
+ * Admin pages used to show grouped tabs here. Navigation now lives in the
+ * race-control sidebar (components/AdminShell.tsx), so this renders nothing;
+ * pages can keep including it.
+ */
 export default function AdminTabs() {
-  const pathname = usePathname();
-  const activeGroup = groups.find((group) =>
-    group.items.some((item) => item.href === pathname)
-  ) || groups[0];
-
-  return (
-    <div className="adminNavigation">
-      <nav className="adminGroupNav" aria-label="Admin sections">
-        {groups.map((group) => (
-          <Link
-            key={group.id}
-            href={group.items[0].href}
-            className={`adminGroupLink${activeGroup.id === group.id ? " active" : ""}`}
-          >
-            <AppIcon name={group.icon} size={18} />
-            <span>{group.label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <nav className="adminSubNav" aria-label={`${activeGroup.label} pages`}>
-        {activeGroup.items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`adminSubLink${pathname === item.href ? " active" : ""}`}
-            aria-current={pathname === item.href ? "page" : undefined}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-    </div>
-  );
+  return null;
 }
