@@ -4039,3 +4039,51 @@ textarea:focus {
   .homeRoundRow, .homeTeamRow { gap: 12px; padding: 12px; }
   .homeRoundRow .champPill { padding: 5px 8px; }
 }
+
+/* Round card footer: keep the action button on one line */
+.champRoundFoot > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.champRoundFoot .btn {
+  flex: none;
+  padding: 0 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Championship header summary line */
+.champStats {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  min-height: 24px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.champStats li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.champStats strong {
+  color: var(--text-strong);
+}
+
+.champStatRed { color: var(--brand-red-bright); }
+.champStatBlue { color: var(--eyebrow); }
+.champStatAmber { color: var(--accent-amber); }
+
+:root:not([data-theme="dark"]) .champStatRed { color: var(--brand-red); }
+:root:not([data-theme="dark"]) .champStatAmber { color: #8a5a00; }
+
+.champHeader .sectionTabs {
+  margin-top: 18px;
+}

@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import ChampionshipHeader from "@/components/ChampionshipHeader";
 import AppIcon from "@/components/AppIcon";
-import { auth, createClient } from "@/lib/firebase/client";
+import { useChampionshipData } from "@/lib/useChampionshipData";
 
 type Round = {
   id: string;
@@ -16,51 +15,25 @@ type Round = {
 };
 
 export default function ResultsPage() {
+  const championship = useChampionshipData();
   const [rounds, setRounds] = useState<Round[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [year, setYear] = useState("all");
 
   useEffect(() => {
-    let active = true;
-
-    async function loadResults() {
-      try {
-        // Firestore rules require an authenticated user to read round documents.
-        // Wait for Firebase to restore the persisted session before querying.
-        await auth.authStateReady();
-
-        if (!auth.currentUser) {
-          if (active) setError("Please sign in to view championship results.");
-          return;
-        }
-
-        const { data, error: queryError } = await createClient()
-          .from("rounds")
-          .select("*")
-          .order("event_date", { ascending: true });
-
-        if (queryError) throw queryError;
-
-        const published = ((data || []) as Round[]).filter(
+    if (championship.data) {
+      setRounds(
+        (championship.data.rounds as Round[]).filter(
           (round) => typeof round.results_url === "string" && round.results_url.trim() !== ""
-        );
-
-        if (active) setRounds(published);
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : "Could not load championship results.");
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
+        )
+      );
+      setLoading(false);
+    } else if (championship.error) {
+      setError(championship.error);
+      setLoading(false);
     }
-
-    void loadResults();
-    return () => {
-      active = false;
-    };
-  }, []);
+  }, [championship.data, championship.error]);
 
   const years = Array.from(new Set(rounds.map(r => String(r.series_year || new Date(`${r.event_date}T12:00:00`).getFullYear())))).sort((a,b) => Number(b)-Number(a));
   // Newest results first.
@@ -73,25 +46,14 @@ export default function ResultsPage() {
     const date = new Date(`${value}T12:00:00`);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   };
-  const signedOut = error === "Please sign in to view championship results.";
 
   return (
     <>
-      <ChampionshipHeader
-        title="Championship Results"
-        description="Published results from completed championship rounds."
-        watermark={year === "all" ? undefined : year}
-      />
+      <ChampionshipHeader season={year === "all" ? undefined : year} />
 
       {loading ? (
         <div className="champGrid" aria-busy="true">
           {[0, 1].map((key) => <div className="card champSkeleton" key={key} />)}
-        </div>
-      ) : signedOut ? (
-        <div className="card champEmpty">
-          <span className="champEmptyIcon"><AppIcon name="trophy" size={26} /></span>
-          <div><h2>Sign in to see results</h2><p className="muted">Results are available to registered drivers and teams.</p></div>
-          <div className="champEmptyActions"><Link className="btn" href="/login">Log in</Link><Link className="btn secondary" href="/register">Register</Link></div>
         </div>
       ) : error ? (
         <p className="notice">{error}</p>

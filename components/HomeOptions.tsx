@@ -115,7 +115,16 @@ export default function HomeOptions() {
     const client = createClient();
     async function load() {
       const { data: { user } } = await client.auth.getUser();
-      if (!user) { if (active) { setRole(null); setRounds([]); setLoading(false); } return; }
+      if (!user) {
+        // Visitors get the public round list, so they also see the countdown.
+        let publicRounds: Round[] = [];
+        try {
+          const response = await fetch("/api/public/rounds");
+          if (response.ok) publicRounds = ((await response.json()).rounds || []) as Round[];
+        } catch { /* the countdown is optional */ }
+        if (active) { setRole(null); setRounds(publicRounds); setLoading(false); }
+        return;
+      }
       const [{ data: profile }, { data: roundData }] = await Promise.all([
         client.from("profiles").select("role").eq("id", user.id).maybeSingle(),
         // Round documents are only readable by signed-in users.
@@ -166,7 +175,7 @@ export default function HomeOptions() {
         </div>
       </section>
 
-      {signedIn && <NextRoundStrip rounds={rounds} />}
+      {!loading && <NextRoundStrip rounds={rounds} />}
 
       {signedIn && <HomeHighlights signedIn />}
 

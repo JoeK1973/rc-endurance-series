@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import ChampionshipHeader from "@/components/ChampionshipHeader";
 import AppIcon from "@/components/AppIcon";
-import { auth, createClient } from "@/lib/firebase/client";
+import { currentSeason, useChampionshipData } from "@/lib/useChampionshipData";
 
 type Round = {
   id: string;
@@ -16,6 +16,7 @@ type Round = {
   registration_open?: boolean;
   registration_close_override?: string | null;
   entry_limit?: number;
+  race_hours?: number | null;
 };
 
 type Status = "results" | "next" | "open" | "closed" | "completed";
@@ -45,46 +46,10 @@ function closingDate(round: Round) {
 }
 
 export default function ChampionshipPage() {
-  const [rounds, setRounds] = useState<Round[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [signedOut, setSignedOut] = useState(false);
-  const [season, setSeason] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        // Round documents can only be read by signed-in users, so wait for
-        // Firebase to restore the session before querying.
-        await auth.authStateReady();
-        if (!auth.currentUser) {
-          if (active) setSignedOut(true);
-          return;
-        }
-        const { data, error: queryError } = await createClient()
-          .from("rounds")
-          .select("*")
-          .order("event_date", { ascending: true });
-        if (queryError) throw queryError;
-        const loaded = (data || []) as Round[];
-        if (active) {
-          setRounds(loaded);
-          const today = new Date().toISOString().slice(0, 10);
-          const upcoming = loaded.find((round) => round.event_date >= today);
-          const latest = loaded[loaded.length - 1];
-          const start = upcoming || latest;
-          setSeason(start ? seasonOf(start) : "");
-        }
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Could not load championship rounds.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
-    return () => { active = false; };
-  }, []);
+  const { data, error, loading } = useChampionshipData();
+  const rounds = (data?.rounds || []) as Round[];
+  const [chosenSeason, setSeason] = useState("");
+  const season = chosenSeason || currentSeason(rounds);
 
   const seasons = useMemo(
     () => Array.from(new Set(rounds.map(seasonOf))).sort((a, b) => Number(b) - Number(a)),
@@ -119,27 +84,11 @@ export default function ChampionshipPage() {
 
   return (
     <>
-      <ChampionshipHeader
-        title="Championship Calendar"
-        description="Every round of the season: dates, venues and entry status."
-        watermark={season || undefined}
-      />
+      <ChampionshipHeader season={season || undefined} />
 
       {loading ? (
         <div className="champGrid" aria-busy="true">
           {[0, 1, 2].map((key) => <div className="card champSkeleton" key={key} />)}
-        </div>
-      ) : signedOut ? (
-        <div className="card champEmpty">
-          <span className="champEmptyIcon"><AppIcon name="calendar" size={26} /></span>
-          <div>
-            <h2>Sign in to see the calendar</h2>
-            <p className="muted">Round dates and venues are available to registered drivers and teams.</p>
-          </div>
-          <div className="champEmptyActions">
-            <Link className="btn" href="/login">Log in</Link>
-            <Link className="btn secondary" href="/register">Register</Link>
-          </div>
         </div>
       ) : error ? (
         <div className="notice">Could not load championship rounds. {error}</div>
@@ -171,7 +120,7 @@ export default function ChampionshipPage() {
                   <span className={`champPill champPill-${status}`}>{statusLabel[status]}</span>
                 </div>
                 <div>
-                  <div className="champRoundNumber">Round {number}</div>
+                  <div className="champRoundNumber">Round {number}{round.race_hours ? ` · ${round.race_hours} hour${round.race_hours === 1 ? "" : "s"}` : ""}</div>
                   <h2 className="champRoundName">{round.name}</h2>
                 </div>
                 <div className="champRoundMeta">
