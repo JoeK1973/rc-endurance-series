@@ -4039,3 +4039,16 @@ textarea:focus {
   .homeRoundRow, .homeTeamRow { gap: 12px; padding: 12px; }
   .homeRoundRow .champPill { padding: 5px 8px; }
 }
+
+/* Round card footer: keep the action button on one line */
+.champRoundFoot > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.champRoundFoot .btn {
+  flex: none;
+  padding: 0 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
