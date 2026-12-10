@@ -29,7 +29,7 @@ const sections = [
     description: "Keep track of entries and event administration.",
     icon: "clipboard" as const,
     links: [
-      { label: "Registrations & payments", href: "/admin/registrations", detail: "Entries, payment status and waiting lists" },
+      { label: "Registrations", href: "/admin/registrations", detail: "Team intentions and entry status" },
     ],
   },
   {
