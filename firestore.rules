@@ -140,6 +140,12 @@ service cloud.firestore {
         || (data[field] is string && data[field].matches("^#[0-9A-Fa-f]{6}$"));
     }
 
+    // Optional team description (up to 300 characters) and team size (1–12 drivers).
+    function validTeamProfile(data) {
+      return (!("description" in data) || (data.description is string && data.description.size() <= 300))
+        && (!("team_size" in data) || (data.team_size is int && data.team_size >= 1 && data.team_size <= 12));
+    }
+
     match /teams/{teamId} {
       allow read: if signedIn();
 
@@ -154,9 +160,10 @@ service cloud.firestore {
         (
           signedIn()
           && resource.data.manager_id == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name", "club", "class_id", "class_name", "looking_for_drivers", "primary_colour", "secondary_colour"])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name", "club", "class_id", "class_name", "looking_for_drivers", "primary_colour", "secondary_colour", "description", "team_size"])
           && validTeamColour(request.resource.data, "primary_colour")
           && validTeamColour(request.resource.data, "secondary_colour")
+          && validTeamProfile(request.resource.data)
         )
         ||
         (

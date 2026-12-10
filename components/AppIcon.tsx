@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 type IconName =
   | "home" | "flag" | "user" | "users" | "calendar"
   | "clipboard" | "car" | "settings" | "shield"
-  | "inbox" | "chevron-right" | "trophy" | "check-circle" | "clock" | "layers";
+  | "inbox" | "chevron-right" | "trophy" | "check-circle" | "clock" | "layers" | "pin" | "message";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></>,
@@ -21,6 +21,8 @@ const paths: Record<IconName, React.ReactNode> = {
   "check-circle": <><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></>,
   clock: <><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></>,
   layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></>,
+  pin: <><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></>,
+  message: <path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/>,
 };
 
 export default function AppIcon({

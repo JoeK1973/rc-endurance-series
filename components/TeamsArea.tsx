@@ -71,6 +71,8 @@ export default function TeamsArea({
   const [lookingForDrivers, setLookingForDrivers] = useState(false);
   const [primaryColour, setPrimaryColour] = useState("");
   const [secondaryColour, setSecondaryColour] = useState("");
+  const [teamDescription, setTeamDescription] = useState("");
+  const [teamSize, setTeamSize] = useState("");
 
   const [rounds, setRounds] = useState<Round[]>([]);
   const [roundId, setRoundId] = useState("");
@@ -122,7 +124,7 @@ export default function TeamsArea({
     ] = await Promise.all([
       supabase
         .from("teams")
-        .select("id,name,club,class_id,class_name,looking_for_drivers,primary_colour,secondary_colour")
+        .select("id,name,club,class_id,class_name,looking_for_drivers,primary_colour,secondary_colour,description,team_size")
         .eq("manager_id", user.id)
         .maybeSingle(),
 
@@ -194,6 +196,8 @@ export default function TeamsArea({
       setLookingForDrivers(teamData.looking_for_drivers === true);
       setPrimaryColour(cleanTeamColour(teamData.primary_colour));
       setSecondaryColour(cleanTeamColour(teamData.secondary_colour));
+      setTeamDescription(typeof teamData.description === "string" ? teamData.description : "");
+      setTeamSize(Number(teamData.team_size) > 0 ? String(teamData.team_size) : "");
 
       const { data: requestsData } = await supabase
         .from("team_driver_requests")
@@ -349,9 +353,12 @@ if (shortlistData) {
 
       // Colours are saved separately, so team details still save even if
       // the colour update is refused.
-      const colourUpdate: Record<string, string> = {};
+      const colourUpdate: Record<string, string | number> = {};
       if (primaryColour) colourUpdate.primary_colour = primaryColour;
       if (secondaryColour) colourUpdate.secondary_colour = secondaryColour;
+      colourUpdate.description = teamDescription.trim().slice(0, 300);
+      const size = parseInt(teamSize, 10);
+      if (size >= 1 && size <= 12) colourUpdate.team_size = size;
       let colourError: any = null;
       if (Object.keys(colourUpdate).length) {
         const colourResult = await supabase.from("teams").update(colourUpdate).eq("id", id);
@@ -360,7 +367,7 @@ if (shortlistData) {
 
       setMessage(
         colourError
-          ? `Team details saved, but the team colours could not be saved (${colourError.message || "permission denied"}).`
+          ? `Team details saved, but the colours, description and team size could not be saved (${colourError.message || "permission denied"}).`
           : "Team saved successfully."
       );
     } else {
@@ -897,6 +904,33 @@ if (shortlistData) {
                 }
                 placeholder="Optional club name"
               />
+            </label>
+
+            <label>
+              Team description
+              <textarea
+                className="input textarea"
+                maxLength={300}
+                rows={3}
+                value={teamDescription}
+                onChange={(e) => setTeamDescription(e.target.value)}
+                placeholder="A line or two for drivers, e.g. who you are and what you're looking for"
+              />
+              <span className="muted teamFieldHint">{teamDescription.length}/300 · shown on your Find a Team card</span>
+            </label>
+
+            <label>
+              Team size (drivers per round)
+              <input
+                className="input teamSizeInput"
+                type="number"
+                min={1}
+                max={12}
+                value={teamSize}
+                onChange={(e) => setTeamSize(e.target.value)}
+                placeholder="e.g. 4"
+              />
+              <span className="muted teamFieldHint">Used to show how many seats are still open for each round.</span>
             </label>
 
             <fieldset className="teamColourField">
