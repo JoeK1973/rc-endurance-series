@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
 import AppIcon from "@/components/AppIcon";
+import Link from "next/link";
 
 type Tab =
   | "dashboard"
@@ -606,6 +607,11 @@ setNotice(
                   <AppIcon name="chevron-right" size={18} />
                 </button>
               ))}
+              <Link href="/find-a-team" className="card driverActionCard">
+                <span className="driverActionIcon"><AppIcon name="users" size={22} /></span>
+                <span className="driverActionCopy"><strong>Find a Team</strong><small>Contact teams who are looking for drivers.</small></span>
+                <AppIcon name="chevron-right" size={18} />
+              </Link>
             </div>
           </section>
 
