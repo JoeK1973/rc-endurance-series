@@ -51,15 +51,8 @@ service cloud.firestore {
 
       allow update: if signedIn()
         && request.auth.uid == userId
-        && (
-          request.resource.data.get("role", resource.data.get("role", "driver"))
-            == resource.data.get("role", "driver")
-          ||
-          (
-            resource.data.get("role", "driver") == "driver"
-            && request.resource.data.get("role", "driver") == "team_manager"
-          )
-        );
+        && request.resource.data.get("role", resource.data.get("role", "driver"))
+          == resource.data.get("role", "driver");
 
       allow delete: if isAdmin();
     }
