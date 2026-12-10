@@ -82,7 +82,18 @@ export default function TeamsArea({
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
+  // If any part of loading fails, show the error instead of leaving the
+  // page stuck on its loading placeholders.
   async function load() {
+    try {
+      await loadData();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Could not load the team area. Please refresh the page.");
+      setLoading(false);
+    }
+  }
+
+  async function loadData() {
     setLoading(true);
 
     const supabase = createClient();
