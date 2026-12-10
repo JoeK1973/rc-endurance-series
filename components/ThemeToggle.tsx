@@ -16,17 +16,9 @@ export default function ThemeToggle() {
       document.documentElement.dataset.theme =
         savedTheme;
     } else {
-      const prefersDark = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches;
-
-      const initialTheme = prefersDark
-        ? "dark"
-        : "light";
-
-      setTheme(initialTheme);
-      document.documentElement.dataset.theme =
-        initialTheme;
+      // Dark is the site's default look, whatever the device prefers.
+      setTheme("dark");
+      document.documentElement.dataset.theme = "dark";
     }
   }, []);
 
