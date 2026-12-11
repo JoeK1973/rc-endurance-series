@@ -271,8 +271,8 @@ if (shortlistData) {
         const token = await user.getIdToken();
         const headers = { Authorization: `Bearer ${token}` };
         const [intentResponse, registrationResponse] = await Promise.all([
-          fetch(`/api/round-intents?teamId=${encodeURIComponent(teamId)}`, { headers, cache: "no-store" }),
-          fetch(`/api/registrations/mine?teamId=${encodeURIComponent(teamId)}`, { headers, cache: "no-store" }),
+          fetch(`/api/round-intents?teamId=${encodeURIComponent(teamId || "")}`, { headers, cache: "no-store" }),
+          fetch(`/api/registrations/mine?teamId=${encodeURIComponent(teamId || "")}`, { headers, cache: "no-store" }),
         ]);
         const intentData = intentResponse.ok ? await intentResponse.json() : { intents: [] };
         const registrationData = registrationResponse.ok ? await registrationResponse.json() : { registrations: [] };
