@@ -15,6 +15,8 @@ export default function ManageAdminsPage() {
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState("");
+  const [deleting, setDeleting] = useState("");
 
   async function load() {
     setLoading(true);
@@ -67,6 +69,36 @@ export default function ManageAdminsPage() {
       await load();
     } catch (error: any) {
       setMessage(error?.message || "Could not update administrator permissions.");
+    }
+  }
+
+  async function deleteUser(profile: Profile) {
+    if (currentRole !== "superuser" || profile.id === currentUserId) return;
+    const user = auth.currentUser;
+    if (!user) {
+      setMessage("Please sign in again and retry.");
+      return;
+    }
+    setDeleting(profile.id);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/admin/users/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId: profile.id }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setMessage(result.error || "Could not delete the user.");
+        return;
+      }
+      setMessage(`${profile.name || profile.email || "User"} has been deleted.`);
+      setConfirmDelete("");
+      await load();
+    } catch (error: any) {
+      setMessage(error?.message || "Could not delete the user.");
+    } finally {
+      setDeleting("");
     }
   }
 
@@ -124,6 +156,18 @@ export default function ManageAdminsPage() {
                   <span>{profile.role || "driver"}</span>
                   {profile.role === "driver" && <button className="btn small" onClick={() => void setRole(profile, "admin")}>Make admin</button>}
                   {profile.role === "admin" && <button className="btn danger small" onClick={() => void setRole(profile, "driver")}>Remove admin</button>}
+                  {profile.id !== currentUserId && profile.role !== "superuser" && (
+                    confirmDelete === profile.id ? (
+                      <>
+                        <button className="btn danger small" disabled={deleting === profile.id} onClick={() => void deleteUser(profile)}>
+                          {deleting === profile.id ? "Deleting..." : "Confirm delete"}
+                        </button>
+                        <button className="btn secondary small" disabled={deleting === profile.id} onClick={() => setConfirmDelete("")}>Cancel</button>
+                      </>
+                    ) : (
+                      <button className="btn secondary small" onClick={() => { setConfirmDelete(profile.id); setMessage(`Deleting ${profile.name || profile.email || "this user"} removes their sign-in, profile, availability and line-up places for good. Messages are kept.`); }}>Delete</button>
+                    )
+                  )}
                 </div>
               </div>
             ))}
