@@ -572,9 +572,11 @@ setNotice(
     const today = new Date(new Date().toDateString()).getTime();
     return Math.max(0, Math.round((start - today) / 86_400_000));
   };
-  // Quick availability choices on the dashboard; "have_team" is set by
-  // accepting an invitation, so it shows as a label instead.
+  // Quick availability choices on the dashboard. "Team" is set
+  // automatically when a driver accepts an invitation, but they can still
+  // change it here (and set it back).
   const quickStatuses: [string, string][] = [
+    ["have_team", "Team"],
     ["available_to_drive", "Drive"],
     ["reserve", "Reserve"],
     ["unavailable", "Out"],
@@ -737,9 +739,7 @@ setNotice(
                         <b>{r.name}</b>
                         <span className="muted">{d.long}</span>
                       </div>
-                      {current === "have_team" ? (
-                        <span className="status have_team">In a team</span>
-                      ) : (
+                      {(
                         <div className="driverAvailChoices" role="group" aria-label={`Availability for ${r.name}`}>
                           {quickStatuses.map(([value, label]) => (
                             <button
