@@ -1,5 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, requireUser } from "@/lib/firebase/admin";
+import { MAX_TEAMS_PER_MANAGER } from "@/lib/server/managedTeam";
 
 // Hands a team over to another registered user.
 // Allowed for the team's current manager, or for an admin/superuser.
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
       teamRef.get(),
       db.collection("profiles").doc(actor.uid).get(),
       db.collection("profiles").doc(newManagerId).get(),
-      db.collection("teams").where("manager_id", "==", newManagerId).limit(1).get(),
+      db.collection("teams").where("manager_id", "==", newManagerId).limit(MAX_TEAMS_PER_MANAGER).get(),
     ]);
 
     if (!teamSnap.exists) return Response.json({ error: "Team not found." }, { status: 404 });
@@ -47,8 +48,8 @@ export async function POST(request: Request) {
     if (!newManagerSnap.exists) {
       return Response.json({ error: "The new manager's profile could not be found." }, { status: 404 });
     }
-    if (!newManagerTeams.empty) {
-      return Response.json({ error: "That user already manages another team." }, { status: 409 });
+    if (newManagerTeams.size >= MAX_TEAMS_PER_MANAGER) {
+      return Response.json({ error: `That user already manages ${MAX_TEAMS_PER_MANAGER} teams, the most allowed.` }, { status: 409 });
     }
 
     const newRole = newManagerSnap.data()?.role || "driver";
@@ -85,11 +86,6 @@ export async function POST(request: Request) {
     if (revertOldManager) {
       batch.update(db.collection("profiles").doc(oldManagerId), {
         role: "driver",
-        team_manager_application_id: FieldValue.delete(),
-        updated_at: FieldValue.serverTimestamp(),
-      });
-    } else if (oldManagerId) {
-      batch.update(db.collection("profiles").doc(oldManagerId), {
         team_manager_application_id: FieldValue.delete(),
         updated_at: FieldValue.serverTimestamp(),
       });

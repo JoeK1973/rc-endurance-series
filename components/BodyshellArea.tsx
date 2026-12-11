@@ -11,7 +11,7 @@ type Team = {
   approved_livery_url?: string | null;
 };
 
-export default function BodyshellArea() {
+export default function BodyshellArea({ teamId }: { teamId?: string | null } = {}) {
   const [loading, setLoading] = useState(true);
   const [team, setTeam] = useState<Team | null>(null);
   const [error, setError] = useState("");
@@ -33,13 +33,14 @@ export default function BodyshellArea() {
     const result = await client
       .from("teams")
       .select("id,name,manager_id,approved_livery_url")
-      .eq("manager_id", user.id)
-      .maybeSingle();
+      .eq("manager_id", user.id);
 
     if (result.error) {
       setError(result.error.message);
     } else {
-      setTeam((result.data || null) as Team | null);
+      // Managers can run up to two teams: use the one chosen in the Teams Area.
+      const teams = (result.data || []) as Team[];
+      setTeam(teams.find((item) => item.id === teamId) || teams[0] || null);
     }
 
     setLoading(false);

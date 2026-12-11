@@ -323,11 +323,15 @@ const messageRows = messageResults.flatMap(
                 conversation.driver_id
               ]?.name || "Driver",
 
-          round: conversation.round_id
-            ? roundMap[
-                conversation.round_id
-              ]?.name || "Championship round"
-            : "Championship conversation",
+          round: [
+            // Managers with more than one team also see which team it's for.
+            !isDriver && teamIds.length > 1
+              ? teamMap[conversation.team_id]?.name || null
+              : null,
+            conversation.round_id
+              ? roundMap[conversation.round_id]?.name || "Championship round"
+              : "Championship conversation",
+          ].filter(Boolean).join(" · "),
 
           preview:
             latestMessage?.body ||

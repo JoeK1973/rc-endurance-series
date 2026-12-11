@@ -4,7 +4,9 @@ import { auth, createClient } from "@/lib/firebase/client";
 
 type Round = { id: string; name: string; event_date: string; venue?: string | null; series_year?: number };
 type Intent = { id: string; round_id: string; round_name: string; series_year: number; status?: "intends_to_compete" | "waiting_list" | "cancelled" };
-export default function RegistrationArea() {
+export default function RegistrationArea({ teamId }: { teamId?: string | null } = {}) {
+  // Which team this page is for (managers can run up to two).
+  const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : "";
   const [rounds, setRounds] = useState<Round[]>([]);
   const [intents, setIntents] = useState<Intent[]>([]);
   const [busy, setBusy] = useState("");
@@ -14,12 +16,12 @@ export default function RegistrationArea() {
     const [roundResult, idToken] = await Promise.all([createClient().from("rounds").select("*").order("event_date"), token()]);
     if (roundResult.error) throw new Error(roundResult.error.message);
     setRounds((roundResult.data || []) as Round[]);
-    const response = await fetch("/api/round-intents", { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" });
+    const response = await fetch(`/api/round-intents${teamQuery}`, { headers: { Authorization: `Bearer ${idToken}` }, cache: "no-store" });
     const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not load your intent records."); setIntents(data.intents || []);
-  }, [token]);
+  }, [token, teamQuery]);
   useEffect(() => { load().catch(e => setMessage(e.message)); }, [load]);
   async function register(round: Round) {
-    try { setBusy(round.id); setMessage(""); const idToken = await token(); const response = await fetch("/api/round-intents", { method: "POST", headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ roundId: round.id }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not record your intent."); setMessage(data.message || "Your intent has been recorded."); await load(); }
+    try { setBusy(round.id); setMessage(""); const idToken = await token(); const response = await fetch("/api/round-intents", { method: "POST", headers: { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ roundId: round.id, teamId }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not record your intent."); setMessage(data.message || "Your intent has been recorded."); await load(); }
     catch (e: any) { setMessage(e.message || "Could not record your intent."); } finally { setBusy(""); }
   }
   async function cancel(intent: Intent) {

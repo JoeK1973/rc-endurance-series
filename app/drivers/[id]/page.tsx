@@ -107,10 +107,10 @@ export default function DriverProfilePage() {
       if (user) {
         setViewerId(user.id);
         const [{ data: viewerTeam }, { data: shortlistRow }] = await Promise.all([
-          supabase.from("teams").select("id").eq("manager_id", user.id).maybeSingle(),
+          supabase.from("teams").select("id").eq("manager_id", user.id),
           supabase.from("team_shortlist").select("driver_id").eq("manager_id", user.id).eq("driver_id", id).maybeSingle(),
         ]);
-        setCanShortlist(!!viewerTeam && user.id !== id);
+        setCanShortlist(Array.isArray(viewerTeam) && viewerTeam.length > 0 && user.id !== id);
         setShortlisted(!!shortlistRow);
       }
 
