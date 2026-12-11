@@ -5,9 +5,10 @@ export async function GET(request: Request) {
   try {
     const user = await requireUser(request);
     const db = adminDb();
-    const [profileSnap, applicationsSnap] = await Promise.all([
+    const [profileSnap, applicationsSnap, managedSnap] = await Promise.all([
       db.collection("profiles").doc(user.uid).get(),
       db.collection("team_applications").where("applicant_id", "==", user.uid).get(),
+      db.collection("teams").where("manager_id", "==", user.uid).limit(1).get(),
     ]);
 
     const applications = applicationsSnap.docs
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
     const classes = classesSnap.docs.map((doc) => ({ id: doc.id, name: doc.data().name })).sort((a, b) => a.name.localeCompare(b.name));
     return Response.json({
       role: profileSnap.data()?.role || "driver",
+      manages_team: !managedSnap.empty,
       application: latest,
       classes,
     });
@@ -63,9 +65,15 @@ export async function POST(request: Request) {
       );
     }
 
+    // Drivers, admins and the superuser can apply; anyone who already
+    // manages a team can't apply for a second one.
     const role = profileSnap.data()?.role || "driver";
-    if (role !== "driver") {
-      return Response.json({ error: "Only driver accounts can apply to register a new team." }, { status: 403 });
+    if (!["driver", "admin", "superuser"].includes(role)) {
+      return Response.json({ error: "You already manage a team." }, { status: 403 });
+    }
+    const managed = await db.collection("teams").where("manager_id", "==", user.uid).limit(1).get();
+    if (!managed.empty) {
+      return Response.json({ error: "You already manage a team." }, { status: 403 });
     }
 
     const existing = await db.collection("team_applications").where("applicant_id", "==", user.uid).get();
