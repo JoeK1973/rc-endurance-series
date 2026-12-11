@@ -18,6 +18,7 @@ type Application = {
 export default function TeamRegistrationCard() {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState("driver");
+  const [managesTeam, setManagesTeam] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -47,6 +48,7 @@ export default function TeamRegistrationCard() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not load your team application.");
       setRole(result.role || "driver");
+      setManagesTeam(result.manages_team === true);
       setApplication(result.application || null);
       setClasses(result.classes || []);
       setClassId((current) => current || result.classes?.[0]?.id || "");
@@ -116,11 +118,13 @@ export default function TeamRegistrationCard() {
     );
   }
 
-  if (role === "team_manager" || role === "admin" || role === "superuser") {
+  // Admins and the superuser can also apply for and manage a team; only
+  // people who already manage one are sent straight to the Team Area.
+  if (role === "team_manager" || managesTeam) {
     return (
       <div className="card">
         <h2>Team Area</h2>
-        <p className="muted">Your account already has team-management permissions.</p>
+        <p className="muted">You already manage a team.</p>
         <a className="btn" href="/teams">Open Team Area</a>
       </div>
     );

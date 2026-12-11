@@ -70,9 +70,17 @@ export async function PATCH(request: Request) {
         transaction.get(teamRef),
       ]);
 
-      if (!profileSnap.exists || (profileSnap.data()?.role || "driver") !== "driver") {
+      // Drivers become team managers. Admins and the superuser keep their
+      // role (it already includes everything a team manager can do) and
+      // simply manage the team as well.
+      const applicantRole = profileSnap.data()?.role || "driver";
+      if (!profileSnap.exists || !["driver", "admin", "superuser"].includes(applicantRole)) {
         throw new Error("APPLICANT_NOT_ELIGIBLE");
       }
+      const alreadyManages = await transaction.get(
+        db.collection("teams").where("manager_id", "==", applicantId).limit(1)
+      );
+      if (!alreadyManages.empty) throw new Error("APPLICANT_NOT_ELIGIBLE");
       if (teamSnap.exists) throw new Error("TEAM_ALREADY_EXISTS");
 
       transaction.update(applicationRef, {
@@ -83,7 +91,7 @@ export async function PATCH(request: Request) {
         updated_at: FieldValue.serverTimestamp(),
       });
       transaction.update(profileRef, {
-        role: "team_manager",
+        ...(applicantRole === "driver" ? { role: "team_manager" } : {}),
         team_manager_application_id: applicationId,
         updated_at: FieldValue.serverTimestamp(),
       });
