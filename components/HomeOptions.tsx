@@ -35,6 +35,9 @@ const options = {
   ],
 };
 
+// Same limit as the server (lib/server/managedTeam.ts).
+const MAX_TEAMS = 2;
+
 const steps = [
   { icon: "user" as const, tone: "blue", title: "Build your driver profile", text: "Add your classes, experience and club, then mark your availability round by round." },
   { icon: "users" as const, tone: "amber", title: "Find or form a team", text: "Browse teams looking for drivers and message managers — or register your own team." },
@@ -108,6 +111,7 @@ function NextRoundStrip({ rounds }: { rounds: Round[] }) {
 export default function HomeOptions() {
   const [role, setRole] = useState<Role | null>(null);
   const [rounds, setRounds] = useState<Round[]>([]);
+  const [teamCount, setTeamCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -125,14 +129,17 @@ export default function HomeOptions() {
         if (active) { setRole(null); setRounds(publicRounds); setLoading(false); }
         return;
       }
-      const [{ data: profile }, { data: roundData }] = await Promise.all([
+      const [{ data: profile }, { data: roundData }, { data: teamData }] = await Promise.all([
         client.from("profiles").select("role").eq("id", user.id).maybeSingle(),
         // Round documents are only readable by signed-in users.
         client.from("rounds").select("*").order("event_date", { ascending: true }),
+        // Teams they manage, so managers below the limit can register another.
+        client.from("teams").select("id").eq("manager_id", user.id),
       ]);
       if (active) {
         setRole((profile?.role || "driver") as Role);
         setRounds((roundData || []) as Round[]);
+        setTeamCount((teamData || []).length);
         setLoading(false);
       }
     }
@@ -142,7 +149,19 @@ export default function HomeOptions() {
   }, []);
 
   const signedIn = !loading && role !== null;
-  const items = !role ? [] : (role === "admin" || role === "superuser") ? options.admin : role === "team_manager" ? options.manager : options.driver;
+  const baseItems = !role ? [] : (role === "admin" || role === "superuser") ? options.admin : role === "team_manager" ? options.manager : options.driver;
+  // Managers and admins can run up to two teams: offer the application while
+  // they're below that (drivers already have "Register a New Team").
+  const canRegisterAnother = baseItems !== options.driver && teamCount < MAX_TEAMS;
+  const registerItem = {
+    title: teamCount > 0 ? "Register Another Team" : "Register a New Team",
+    description: teamCount > 0 ? "Apply to run a second team in the championship." : "Apply to create and manage an endurance racing team.",
+    href: "/register-team",
+    icon: "clipboard" as const,
+  };
+  const items = canRegisterAnother
+    ? [...baseItems.slice(0, -1), registerItem, baseItems[baseItems.length - 1]]
+    : baseItems;
 
   return (
     <div className="homePage">

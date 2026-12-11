@@ -788,6 +788,9 @@ if (shortlistData) {
             <h1>Team dashboard</h1>
           </div>
           <div className="tdHeadActions">
+            {myTeams.length === 1 && (
+              <Link className="btn secondary" href="/register-team"><AppIcon name="clipboard" size={17} />Register another team</Link>
+            )}
             <button type="button" className="btn secondary" onClick={() => { setTab("team"); setMessage(""); }}>Edit team</button>
             <button type="button" className="btn" onClick={() => { setTab("find"); setMessage(""); }}><AppIcon name="users" size={17} />Find a driver</button>
           </div>
