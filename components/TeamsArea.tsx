@@ -849,30 +849,32 @@ if (shortlistData) {
         </div>
       )}
 
-      {myTeams.length > 1 && (
-        <div className="teamSwitcher" role="group" aria-label="Choose which team to manage">
-          <span className="teamSwitcherLabel">Managing</span>
-          {myTeams.map((team) => {
-            const colours = teamLivery(team.primary, team.secondary, team.name);
-            const active = team.id === teamId;
-            return (
-              <button
-                type="button"
-                key={team.id}
-                className={`teamSwitch${active ? " active" : ""}`}
-                aria-pressed={active}
+      {myTeams.length > 1 && (() => {
+        const current = myTeams.find((team) => team.id === teamId) || myTeams[0];
+        const colours = teamLivery(current.primary, current.secondary, current.name);
+        return (
+          <label className="teamSwitcher">
+            <span className="teamSwitcherLabel">Managing</span>
+            <span className="teamSwitchBadge" style={{ ...colours.band, color: colours.text }} aria-hidden="true">
+              {initialsOf(current.name, "T")}
+            </span>
+            <span className="teamSwitchSelectWrap">
+              <select
+                className="teamSwitchSelect"
+                aria-label="Choose which team to manage"
+                value={current.id}
                 disabled={loading}
-                onClick={() => switchTeam(team.id)}
+                onChange={(e) => switchTeam(e.target.value)}
               >
-                <span className="teamSwitchBadge" style={{ ...colours.band, color: colours.text }} aria-hidden="true">
-                  {initialsOf(team.name, "T")}
-                </span>
-                {team.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
+                {myTeams.map((team) => (
+                  <option key={team.id} value={team.id}>{team.name}</option>
+                ))}
+              </select>
+              <AppIcon name="chevron-down" size={16} />
+            </span>
+          </label>
+        );
+      })()}
 
       {tab !== "dashboard" && <div className="driverTabs">
         {tabs.map(([id, label]) => (
