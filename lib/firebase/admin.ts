@@ -38,3 +38,7 @@ export async function requireAdmin(request: Request) {
   if (role !== "admin" && role !== "superuser") throw new Error("FORBIDDEN");
   return { ...user, role };
 }
+
+export function adminAuth() {
+  return getAuth(getAdminApp());
+}
