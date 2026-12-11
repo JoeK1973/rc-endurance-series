@@ -175,10 +175,6 @@ export default function HomeOptions() {
         </div>
       </section>
 
-      {!loading && <NextRoundStrip rounds={rounds} />}
-
-      {signedIn && <HomeHighlights signedIn />}
-
       {signedIn && (
         <section className="homeSection">
           <div className="homeSectionHead">
@@ -199,6 +195,11 @@ export default function HomeOptions() {
           </div>
         </section>
       )}
+
+      {!loading && <NextRoundStrip rounds={rounds} />}
+
+      {signedIn && <HomeHighlights signedIn />}
+
 
       {!signedIn && !loading && (
         <>
