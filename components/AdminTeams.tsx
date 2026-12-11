@@ -16,6 +16,11 @@ export default function AdminTeams() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // Transfer management: which team's panel is open, the search text and
+  // the chosen new manager.
+  const [transferTeamId, setTransferTeamId] = useState<string | null>(null);
+  const [transferSearch, setTransferSearch] = useState("");
+  const [transferTo, setTransferTo] = useState("");
 
   async function load() {
     setLoading(true);
@@ -48,6 +53,40 @@ export default function AdminTeams() {
   }
 
   useEffect(() => { void load(); }, []);
+
+  function closeTransfer() {
+    setTransferTeamId(null);
+    setTransferSearch("");
+    setTransferTo("");
+  }
+
+  async function transfer(team: Team) {
+    if (!transferTo) return;
+    const person = profiles[transferTo];
+    setBusyId(team.id);
+    setError("");
+    setNotice("");
+    try {
+      await auth.authStateReady();
+      const user = auth.currentUser;
+      if (!user) throw new Error("Please sign in again and retry.");
+      const token = await user.getIdToken();
+      const response = await fetch("/api/teams/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ teamId: team.id, newManagerId: transferTo }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not transfer the team.");
+      setNotice(`${team.name} is now managed by ${person?.name || person?.email || "the new manager"}.`);
+      closeTransfer();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not transfer the team.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function perform(action: "rename" | "delete", team: Team, name?: string) {
     setBusyId(team.id);
@@ -117,12 +156,57 @@ export default function AdminTeams() {
                   </div>
                   {!editing && <div className="actionRow">
                     <button className="btn secondary" disabled={busy} onClick={() => { setEditingId(team.id); setEditName(team.name); }}>Edit name</button>
+                    <button className="btn secondary" disabled={busy} onClick={() => { setTransferTeamId(team.id); setTransferSearch(""); setTransferTo(""); }}>Transfer management</button>
                     <button className="btn danger" disabled={busy} onClick={() => {
                       const confirmed = window.confirm(`Permanently delete ${team.name}? This will remove its team memberships, invitations, shortlist entries and conversations/messages. Historical round payment registrations will be retained. The team manager will revert to Driver if they are currently a Team Manager.`);
                       if (confirmed) void perform("delete", team);
                     }}>{busy ? "Working..." : "Delete team"}</button>
                   </div>}
                 </div>
+
+                {transferTeamId === team.id && (() => {
+                  const query = transferSearch.trim().toLowerCase();
+                  const candidates = (Object.values(profiles) as Profile[])
+                    .filter((person) => person.id !== team.manager_id)
+                    .filter((person) => !query || `${person.name || ""} ${person.email || ""}`.toLowerCase().includes(query))
+                    .sort((a, b) => (a.name || a.email || "").localeCompare(b.name || b.email || ""))
+                    .slice(0, 8);
+                  const chosen = transferTo ? profiles[transferTo] : null;
+                  return (
+                    <div className="adminTransfer">
+                      <h3>Transfer management of {team.name}</h3>
+                      <p className="muted">Choose the new team manager. A driver becomes a team manager; admins keep their role. The current manager goes back to driver if they no longer manage a team. Pending driver invitations move across and the team&apos;s conversations go with it.</p>
+                      <input
+                        className="input"
+                        aria-label="Search users"
+                        value={transferSearch}
+                        onChange={(e) => { setTransferSearch(e.target.value); setTransferTo(""); }}
+                        placeholder="Search by name or email"
+                      />
+                      <div className="adminTransferList" role="listbox" aria-label="Users">
+                        {candidates.length === 0 ? <p className="muted">No matching users.</p> : candidates.map((person) => (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={transferTo === person.id}
+                            key={person.id}
+                            className={`adminTransferOption${transferTo === person.id ? " selected" : ""}`}
+                            onClick={() => setTransferTo(person.id)}
+                          >
+                            <b>{person.name || "Unnamed user"}</b>
+                            <span className="muted">{[person.email, person.role].filter(Boolean).join(" · ")}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="actionRow">
+                        <button className="btn danger" disabled={!chosen || busy} onClick={() => void transfer(team)}>
+                          {busy ? "Transferring..." : chosen ? `Transfer to ${chosen.name || chosen.email}` : "Choose a user"}
+                        </button>
+                        <button className="btn secondary" disabled={busy} onClick={closeTransfer}>Cancel</button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}

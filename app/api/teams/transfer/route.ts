@@ -2,8 +2,8 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, requireUser } from "@/lib/firebase/admin";
 import { MAX_TEAMS_PER_MANAGER } from "@/lib/server/managedTeam";
 
-// Hands a team over to another registered user.
-// Allowed for the team's current manager, or for an admin/superuser.
+// Hands a team over to another registered user. Admins and the superuser
+// only (from Admin > Teams).
 //
 // - The team's manager_id moves to the new manager.
 // - The new manager becomes "team_manager" if they were a driver; admins
@@ -39,8 +39,8 @@ export async function POST(request: Request) {
     const actorRole = actorSnap.data()?.role || "driver";
     const actorIsAdmin = actorRole === "admin" || actorRole === "superuser";
 
-    if (oldManagerId !== actor.uid && !actorIsAdmin) {
-      return Response.json({ error: "Only the team manager or an admin can transfer this team." }, { status: 403 });
+    if (!actorIsAdmin) {
+      return Response.json({ error: "Only an admin can transfer team management." }, { status: 403 });
     }
     if (newManagerId === oldManagerId) {
       return Response.json({ error: "That user already manages this team." }, { status: 400 });
