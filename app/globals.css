@@ -530,7 +530,7 @@ label {
   align-items: center;
   justify-content: center;
 
-  background: #bd666b;
+  background: #D11E26;
   color: #ffffff;
 
   border-radius: 999px;
@@ -4656,4 +4656,27 @@ textarea:focus {
 
 @media (max-width: 700px) {
   .profileBack { left: 24px; }
+}
+
+/* Red "needs attention" dots (header, admin dashboard, admin sidebar) */
+.attentionDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 7px;
+  flex: none;
+  border-radius: 999px;
+  background: #D11E26;
+  box-shadow: 0 0 0 2px rgba(209, 30, 38, 0.22);
+  vertical-align: middle;
+}
+
+.nav .navDot {
+  position: relative;
+  top: -6px;
+  margin-left: 4px;
+}
+
+.adminSideLink .attentionDot {
+  margin-left: auto;
 }

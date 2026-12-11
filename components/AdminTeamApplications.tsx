@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { auth } from "@/lib/firebase/client";
+import { refreshAttention } from "@/lib/useAttention";
 
 type Application = {
   id: string;
@@ -72,6 +73,7 @@ export default function AdminTeamApplications() {
         ? `${row.team_name} approved. The applicant is now a team manager.`
         : `${row.team_name} application rejected.`);
       await load();
+      void refreshAttention();
     } catch (error: any) {
       setMessage(error?.message || "Could not review application.");
     } finally {
