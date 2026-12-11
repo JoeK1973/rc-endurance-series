@@ -78,11 +78,6 @@ export default function TeamsArea({
   const [teamDescription, setTeamDescription] = useState("");
   const [teamSize, setTeamSize] = useState("");
   const [myTeams, setMyTeams] = useState<{ id: string; name: string; primary?: string | null; secondary?: string | null }[]>([]);
-  const [transferOpen, setTransferOpen] = useState(false);
-  const [transferUsers, setTransferUsers] = useState<{ id: string; name?: string | null; email?: string | null }[]>([]);
-  const [transferSearch, setTransferSearch] = useState("");
-  const [transferTo, setTransferTo] = useState("");
-  const [transferring, setTransferring] = useState(false);
   const [liveryApproved, setLiveryApproved] = useState(false);
   const [liveryImage, setLiveryImage] = useState("");
   // Entry status per round id, from the team's intents and registrations.
@@ -554,53 +549,9 @@ if (shortlistData) {
     if (nextTeamId === teamId) return;
     setSelectedTeamId(nextTeamId);
     setMessage("");
-    setTransferOpen(false);
-    setTransferTo("");
     void load();
   }
 
-  async function loadTransferUsers() {
-    if (transferUsers.length) return;
-    const { data } = await createClient().from("profiles").select("id,name,email");
-    setTransferUsers(
-      ((data || []) as { id: string; name?: string | null; email?: string | null }[])
-        .filter((person) => person.id !== userId)
-        .sort((a, b) => (a.name || a.email || "").localeCompare(b.name || b.email || ""))
-    );
-  }
-
-  async function transferManagement() {
-    if (!teamId || !transferTo) return;
-    const person = transferUsers.find((item) => item.id === transferTo);
-    setTransferring(true);
-    setMessage("");
-    try {
-      await auth.authStateReady();
-      const user = auth.currentUser;
-      if (!user) throw new Error("Please sign in again and retry.");
-      const token = await user.getIdToken();
-      const response = await fetch("/api/teams/transfer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ teamId, newManagerId: transferTo }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not transfer the team.");
-      setMessage(`${teamName || "The team"} is now managed by ${person?.name || person?.email || "the new manager"}.`);
-      setTransferOpen(false);
-      // You no longer manage this team, so reload the Teams Area.
-      window.setTimeout(() => { window.location.href = "/teams"; }, 1500);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not transfer the team.");
-    } finally {
-      setTransferring(false);
-    }
-  }
-
-  const transferCandidates = transferUsers.filter((person) => {
-    const query = transferSearch.trim().toLowerCase();
-    return !query || `${person.name || ""} ${person.email || ""}`.toLowerCase().includes(query);
-  });
 
   async function toggleShortlist(driverId: string) {
     if (!userId) return;
@@ -1277,65 +1228,6 @@ if (shortlistData) {
           </form>
           )}
 
-          {teamId && (
-            <div className="card transferCard">
-              <div className="transferHead">
-                <div>
-                  <h2>Transfer management</h2>
-                  <p className="muted">Hand this team over to another registered user. They become the team manager and you lose access to manage it.</p>
-                </div>
-                {!transferOpen && (
-                  <button type="button" className="btn secondary" onClick={() => { setTransferOpen(true); void loadTransferUsers(); }}>
-                    Transfer management
-                  </button>
-                )}
-              </div>
-
-              {transferOpen && (
-                <div className="transferBody">
-                  <label>
-                    Find the new manager
-                    <input
-                      className="input"
-                      value={transferSearch}
-                      onChange={(e) => { setTransferSearch(e.target.value); setTransferTo(""); }}
-                      placeholder="Search by name or email"
-                    />
-                  </label>
-                  <div className="transferList" role="listbox" aria-label="Users">
-                    {transferCandidates.length === 0 ? (
-                      <p className="muted">{transferUsers.length ? "No matching users." : "Loading users..."}</p>
-                    ) : (
-                      transferCandidates.slice(0, 8).map((person) => (
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={transferTo === person.id}
-                          key={person.id}
-                          className={`transferOption${transferTo === person.id ? " selected" : ""}`}
-                          onClick={() => setTransferTo(person.id)}
-                        >
-                          <span className="tdAvatar" style={gradientFor(person.name || person.email)}>{initialsOf(person.name || person.email, "?")}</span>
-                          <span className="tdPersonCopy">
-                            <b>{person.name || "Unnamed user"}</b>
-                            <span className="muted">{person.email || ""}</span>
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                  <div className="transferActions">
-                    <button type="button" className="btn danger" disabled={!transferTo || transferring} onClick={() => void transferManagement()}>
-                      {transferring ? "Transferring..." : transferTo ? `Transfer to ${transferUsers.find((u) => u.id === transferTo)?.name || "this user"}` : "Choose a user"}
-                    </button>
-                    <button type="button" className="btn secondary" disabled={transferring} onClick={() => { setTransferOpen(false); setTransferTo(""); setTransferSearch(""); }}>
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
 
           {teamId && (
             <>
