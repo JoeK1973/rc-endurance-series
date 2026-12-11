@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 type IconName =
   | "home" | "flag" | "user" | "users" | "calendar"
   | "clipboard" | "car" | "settings" | "shield"
-  | "inbox" | "chevron-right" | "trophy" | "check-circle" | "clock" | "layers" | "pin" | "message" | "trash";
+  | "inbox" | "chevron-right" | "chevron-down" | "trophy" | "check-circle" | "clock" | "layers" | "pin" | "message" | "trash";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/></>,
@@ -17,6 +17,7 @@ const paths: Record<IconName, React.ReactNode> = {
   shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></>,
   inbox: <><path d="M4 4h16v16H4z"/><path d="M4 13h4l2 3h4l2-3h4"/></>,
   "chevron-right": <path d="m9 18 6-6-6-6"/>,
+  "chevron-down": <path d="m6 9 6 6 6-6"/>,
   trophy: <><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></>,
   "check-circle": <><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></>,
   clock: <><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></>,
