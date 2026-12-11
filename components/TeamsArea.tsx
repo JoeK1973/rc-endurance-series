@@ -8,6 +8,7 @@ import RegistrationArea from "@/components/RegistrationArea";
 import AppIcon from "@/components/AppIcon";
 import CarSilhouette from "@/components/CarSilhouette";
 import { gradientFor, initialsOf } from "@/lib/identity";
+import { getSelectedTeamId, setSelectedTeamId } from "@/lib/selectedTeam";
 import { TEAM_COLOURS, cleanTeamColour, teamColourName, teamLivery } from "@/lib/teamColours";
 
 type Tab = "dashboard" | "find" | "team" | "shortlist" | "bodyshell" | "registration";
@@ -76,6 +77,7 @@ export default function TeamsArea({
   const [secondaryColour, setSecondaryColour] = useState("");
   const [teamDescription, setTeamDescription] = useState("");
   const [teamSize, setTeamSize] = useState("");
+  const [myTeams, setMyTeams] = useState<{ id: string; name: string; primary?: string | null; secondary?: string | null }[]>([]);
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferUsers, setTransferUsers] = useState<{ id: string; name?: string | null; email?: string | null }[]>([]);
   const [transferSearch, setTransferSearch] = useState("");
@@ -127,7 +129,7 @@ export default function TeamsArea({
     setUserId(user.id);
 
     const [
-      { data: teamData },
+      { data: managedTeamsData },
       { data: roundsData },
       { data: driversData },
       { data: profilesData },
@@ -137,8 +139,7 @@ export default function TeamsArea({
       supabase
         .from("teams")
         .select("id,name,club,class_id,class_name,looking_for_drivers,primary_colour,secondary_colour,description,team_size,livery_status,approved_livery_thumbnail_url,approved_livery_url")
-        .eq("manager_id", user.id)
-        .maybeSingle(),
+        .eq("manager_id", user.id),
 
       supabase
         .from("rounds")
@@ -162,6 +163,12 @@ export default function TeamsArea({
         .select("driver_id,round_id,team_id"),
 
     ]);
+
+    // A manager can run up to two teams; work on the one they picked last.
+    const managedTeams = ((managedTeamsData || []) as any[]).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+    setMyTeams(managedTeams.map((team) => ({ id: team.id, name: team.name || "Team", primary: team.primary_colour, secondary: team.secondary_colour })));
+    const preferredTeamId = getSelectedTeamId();
+    const teamData: any = managedTeams.find((team) => team.id === preferredTeamId) || managedTeams[0] || null;
 
     const loadedRounds = (roundsData || []) as Round[];
 
@@ -225,7 +232,7 @@ export default function TeamsArea({
         .eq("manager_id", user.id);
 
       setTeamRequests(
-        (requestsData || []) as TeamDriverRequest[]
+        ((requestsData || []) as TeamDriverRequest[]).filter((item) => item.team_id === teamData.id)
       );
     } else {
       setTeamId(null);
@@ -264,8 +271,8 @@ if (shortlistData) {
         const token = await user.getIdToken();
         const headers = { Authorization: `Bearer ${token}` };
         const [intentResponse, registrationResponse] = await Promise.all([
-          fetch("/api/round-intents", { headers, cache: "no-store" }),
-          fetch("/api/registrations/mine", { headers, cache: "no-store" }),
+          fetch(`/api/round-intents?teamId=${encodeURIComponent(teamId)}`, { headers, cache: "no-store" }),
+          fetch(`/api/registrations/mine?teamId=${encodeURIComponent(teamId)}`, { headers, cache: "no-store" }),
         ]);
         const intentData = intentResponse.ok ? await intentResponse.json() : { intents: [] };
         const registrationData = registrationResponse.ok ? await registrationResponse.json() : { registrations: [] };
@@ -541,6 +548,15 @@ if (shortlistData) {
     }
 
     setSaving(false);
+  }
+
+  function switchTeam(nextTeamId: string) {
+    if (nextTeamId === teamId) return;
+    setSelectedTeamId(nextTeamId);
+    setMessage("");
+    setTransferOpen(false);
+    setTransferTo("");
+    void load();
   }
 
   async function loadTransferUsers() {
@@ -830,6 +846,31 @@ if (shortlistData) {
           <div className="eyebrow">RC ENDURANCE SERIES / TEAM PORTAL</div>
           <h1>{teamPageTitles[tab]}</h1>
           <p className="muted">Manage your team and championship activity.</p>
+        </div>
+      )}
+
+      {myTeams.length > 1 && (
+        <div className="teamSwitcher" role="group" aria-label="Choose which team to manage">
+          <span className="teamSwitcherLabel">Managing</span>
+          {myTeams.map((team) => {
+            const colours = teamLivery(team.primary, team.secondary, team.name);
+            const active = team.id === teamId;
+            return (
+              <button
+                type="button"
+                key={team.id}
+                className={`teamSwitch${active ? " active" : ""}`}
+                aria-pressed={active}
+                disabled={loading}
+                onClick={() => switchTeam(team.id)}
+              >
+                <span className="teamSwitchBadge" style={{ ...colours.band, color: colours.text }} aria-hidden="true">
+                  {initialsOf(team.name, "T")}
+                </span>
+                {team.name}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -1423,10 +1464,10 @@ if (shortlistData) {
         </div>
       )}
 
-      {tab === "registration" && <RegistrationArea />}
+      {tab === "registration" && <RegistrationArea key={teamId || "none"} teamId={teamId} />}
 
       {tab === "bodyshell" && (
-        <BodyshellArea />
+        <BodyshellArea key={teamId || "none"} teamId={teamId} />
       )}
 
       {tab === "shortlist" && (

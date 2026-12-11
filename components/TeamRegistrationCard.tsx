@@ -19,6 +19,8 @@ export default function TeamRegistrationCard() {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState("driver");
   const [managesTeam, setManagesTeam] = useState(false);
+  const [teamsCount, setTeamsCount] = useState(0);
+  const [maxTeams, setMaxTeams] = useState(2);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -49,6 +51,8 @@ export default function TeamRegistrationCard() {
       if (!response.ok) throw new Error(result.error || "Could not load your team application.");
       setRole(result.role || "driver");
       setManagesTeam(result.manages_team === true);
+      setTeamsCount(Number(result.teams_count) || 0);
+      setMaxTeams(Number(result.max_teams) || 2);
       setApplication(result.application || null);
       setClasses(result.classes || []);
       setClassId((current) => current || result.classes?.[0]?.id || "");
@@ -118,13 +122,12 @@ export default function TeamRegistrationCard() {
     );
   }
 
-  // Admins and the superuser can also apply for and manage a team; only
-  // people who already manage one are sent straight to the Team Area.
-  if (role === "team_manager" || managesTeam) {
+  // Anyone can apply until they manage the maximum number of teams.
+  if (teamsCount >= maxTeams) {
     return (
       <div className="card">
         <h2>Team Area</h2>
-        <p className="muted">You already manage a team.</p>
+        <p className="muted">You already manage {maxTeams} teams, the most allowed.</p>
         <a className="btn" href="/teams">Open Team Area</a>
       </div>
     );
@@ -142,7 +145,7 @@ export default function TeamRegistrationCard() {
     );
   }
 
-  if (application?.status === "approved") {
+  if (application?.status === "approved" && !managesTeam) {
     return (
       <div className="card">
         <h2>Team Registration Approved</h2>
@@ -164,6 +167,11 @@ export default function TeamRegistrationCard() {
         </p>
       )}
       <p className="muted">Apply to register a team in the RC Endurance Series. An admin will review your application.</p>
+      {managesTeam && (
+        <p className="notice">
+          You manage {teamsCount} team{teamsCount === 1 ? "" : "s"} already. You can apply for {maxTeams - teamsCount === 1 ? "one more" : `${maxTeams - teamsCount} more`}. <a href="/teams">Open Team Area</a>
+        </p>
+      )}
       {!classes.length && <p className="notice">No team classes are available yet. Please contact the organiser.</p>}
 
       <form onSubmit={submitApplication} className="space">

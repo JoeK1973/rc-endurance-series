@@ -1,13 +1,13 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, requireUser } from "@/lib/firebase/admin";
+import { managedTeam } from "@/lib/server/managedTeam";
 
 export async function GET(request: Request) {
   try {
     const user = await requireUser(request);
     const db = adminDb();
-    const teams = await db.collection("teams").where("manager_id", "==", user.uid).limit(1).get();
-    if (teams.empty) return Response.json({ intents: [] });
-    const team = teams.docs[0];
+    const team = await managedTeam(db, user.uid, new URL(request.url).searchParams.get("teamId"));
+    if (!team) return Response.json({ intents: [] });
     const snap = await db.collection("round_intents").where("team_id", "==", team.id).get();
     return Response.json({ intents: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
   } catch (e: any) { return Response.json({ error: e?.message === "UNAUTHENTICATED" ? "Please sign in." : "Could not load intent records." }, { status: e?.message === "UNAUTHENTICATED" ? 401 : 500 }); }
@@ -16,12 +16,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const user = await requireUser(request);
-    const { roundId } = await request.json();
+    const { roundId, teamId } = await request.json();
     if (typeof roundId !== "string" || !roundId) return Response.json({ error: "Choose a round." }, { status: 400 });
     const db = adminDb();
-    const teams = await db.collection("teams").where("manager_id", "==", user.uid).limit(1).get();
-    if (teams.empty) return Response.json({ error: "No team is linked to your account." }, { status: 403 });
-    const teamDoc = teams.docs[0]; const team = teamDoc.data();
+    const teamDoc = await managedTeam(db, user.uid, teamId);
+    if (!teamDoc) return Response.json({ error: "No team is linked to your account." }, { status: 403 });
+    const team = teamDoc.data()!;
     const roundDoc = await db.collection("rounds").doc(roundId).get();
     if (!roundDoc.exists) return Response.json({ error: "That round could not be found." }, { status: 404 });
     const round = roundDoc.data()!;
@@ -44,11 +44,11 @@ export async function PATCH(request: Request) {
     const { intentId, action } = await request.json();
     if (action !== "cancel" || typeof intentId !== "string" || !intentId) return Response.json({ error: "Invalid intent cancellation request." }, { status: 400 });
     const db = adminDb();
-    const teams = await db.collection("teams").where("manager_id", "==", user.uid).limit(1).get();
-    if (teams.empty) return Response.json({ error: "No team is linked to your account." }, { status: 403 });
     const ref = db.collection("round_intents").doc(intentId);
     const snap = await ref.get();
-    if (!snap.exists || snap.data()?.team_id !== teams.docs[0].id) return Response.json({ error: "Intent not found for your team." }, { status: 404 });
+    // The intent must belong to a team this user manages.
+    const owner = snap.exists ? await managedTeam(db, user.uid, String(snap.data()?.team_id || "")) : null;
+    if (!snap.exists || !owner) return Response.json({ error: "Intent not found for your team." }, { status: 404 });
     await ref.update({ status: "cancelled", updated_at: FieldValue.serverTimestamp(), cancelled_at: FieldValue.serverTimestamp() });
     return Response.json({ ok: true, message: "Your team's intent has been cancelled." });
   } catch (e: any) { return Response.json({ error: e?.message === "UNAUTHENTICATED" ? "Please sign in." : e?.message || "Could not cancel your intent." }, { status: e?.message === "UNAUTHENTICATED" ? 401 : 500 }); }

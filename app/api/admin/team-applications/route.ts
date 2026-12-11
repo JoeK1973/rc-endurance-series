@@ -1,5 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, requireAdmin } from "@/lib/firebase/admin";
+import { MAX_TEAMS_PER_MANAGER } from "@/lib/server/managedTeam";
 
 export async function GET(request: Request) {
   try {
@@ -74,13 +75,13 @@ export async function PATCH(request: Request) {
       // role (it already includes everything a team manager can do) and
       // simply manage the team as well.
       const applicantRole = profileSnap.data()?.role || "driver";
-      if (!profileSnap.exists || !["driver", "admin", "superuser"].includes(applicantRole)) {
+      if (!profileSnap.exists || !["driver", "team_manager", "admin", "superuser"].includes(applicantRole)) {
         throw new Error("APPLICANT_NOT_ELIGIBLE");
       }
       const alreadyManages = await transaction.get(
-        db.collection("teams").where("manager_id", "==", applicantId).limit(1)
+        db.collection("teams").where("manager_id", "==", applicantId).limit(MAX_TEAMS_PER_MANAGER)
       );
-      if (!alreadyManages.empty) throw new Error("APPLICANT_NOT_ELIGIBLE");
+      if (alreadyManages.size >= MAX_TEAMS_PER_MANAGER) throw new Error("APPLICANT_AT_TEAM_LIMIT");
       if (teamSnap.exists) throw new Error("TEAM_ALREADY_EXISTS");
 
       transaction.update(applicationRef, {
@@ -116,7 +117,7 @@ export async function PATCH(request: Request) {
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "FORBIDDEN" ? 403
       : message === "APPLICATION_NOT_FOUND" ? 404
-      : ["APPLICATION_NOT_PENDING", "APPLICANT_NOT_ELIGIBLE", "TEAM_ALREADY_EXISTS"].includes(message) ? 409
+      : ["APPLICATION_NOT_PENDING", "APPLICANT_NOT_ELIGIBLE", "APPLICANT_AT_TEAM_LIMIT", "TEAM_ALREADY_EXISTS"].includes(message) ? 409
       : 500;
 
     const publicMessage: Record<string, string> = {
@@ -126,6 +127,7 @@ export async function PATCH(request: Request) {
       APPLICATION_NOT_PENDING: "This application has already been reviewed.",
       APPLICANT_NOT_ELIGIBLE: "The applicant is no longer eligible to become a team manager.",
       TEAM_ALREADY_EXISTS: "A team already exists for this application.",
+      APPLICANT_AT_TEAM_LIMIT: `The applicant already manages ${MAX_TEAMS_PER_MANAGER} teams, the most allowed.`,
     };
 
     return Response.json(

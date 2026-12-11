@@ -1,5 +1,6 @@
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb, requireUser } from "@/lib/firebase/admin";
+import { managedTeam } from "@/lib/server/managedTeam";
 import { paypalRequest } from "@/lib/paypal";
 
 const RESERVATION_MS = 30 * 60 * 1000;
@@ -8,14 +9,13 @@ const asDate = (value: any) => value?.toDate ? value.toDate() : value ? new Date
 export async function POST(request: Request) {
   try {
     const user = await requireUser(request);
-    const { roundId } = await request.json();
+    const { roundId, teamId } = await request.json();
     if (!roundId || typeof roundId !== "string") return Response.json({ error: "Select a round." }, { status: 400 });
     const db = adminDb();
-    const teamSnap = await db.collection("teams").where("manager_id", "==", user.uid).limit(1).get();
-    if (teamSnap.empty) return Response.json({ error: "You need a registered team before entering a round." }, { status: 400 });
-    const team = teamSnap.docs[0];
-    const teamClassId = String(team.data().class_id || "");
-    const teamClassName = String(team.data().class_name || "");
+    const team = await managedTeam(db, user.uid, teamId);
+    if (!team) return Response.json({ error: "You need a registered team before entering a round." }, { status: 400 });
+    const teamClassId = String(team.data()!.class_id || "");
+    const teamClassName = String(team.data()!.class_name || "");
     if (!teamClassId || !teamClassName) throw new Error("TEAM_CLASS_REQUIRED");
     const roundRef = db.collection("rounds").doc(roundId);
     const regId = `${roundId}__${team.id}`;
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
         const waiters = regsSnap.docs.filter((d) => d.id !== regId && d.data().status === "waiting_list");
         const position = waiters.reduce((max, d) => Math.max(max, Number(d.data().waiting_list_position) || 0), 0) + 1;
         tx.set(regRef, {
-          id: regId, team_id: team.id, team_name: team.data().name || "Team", manager_id: user.uid,
+          id: regId, team_id: team.id, team_name: team.data()!.name || "Team", manager_id: user.uid,
           round_id: roundId, round_name: round.name || "Round", class_id: teamClassId, class_name: teamClassName, series_year: Number(round.series_year) || (eventDate.getFullYear()),
           status: "waiting_list", payment_status: "not_started", waiting_list_position: position,
           amount: 100, currency: "GBP", created_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp(),
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
       // stale PayPal order IDs, offer expiry fields, or waiting-list positions behind.
       // A new payment attempt always receives a fresh PayPal order below.
       tx.set(regRef, {
-        id: regId, team_id: team.id, team_name: team.data().name || "Team", manager_id: user.uid,
+        id: regId, team_id: team.id, team_name: team.data()!.name || "Team", manager_id: user.uid,
         round_id: roundId, round_name: round.name || "Round", class_id: teamClassId, class_name: teamClassName, series_year: Number(round.series_year) || eventDate.getFullYear(),
         status: "payment_pending", payment_status: "pending", amount: 100, currency: "GBP",
         payment_pending_at: FieldValue.serverTimestamp(), payment_reservation_expires_at: Timestamp.fromDate(expiry),

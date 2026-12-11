@@ -1,5 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, requireUser } from "@/lib/firebase/admin";
+import { MAX_TEAMS_PER_MANAGER, managedTeamCount } from "@/lib/server/managedTeam";
 
 export async function GET(request: Request) {
   try {
@@ -8,7 +9,7 @@ export async function GET(request: Request) {
     const [profileSnap, applicationsSnap, managedSnap] = await Promise.all([
       db.collection("profiles").doc(user.uid).get(),
       db.collection("team_applications").where("applicant_id", "==", user.uid).get(),
-      db.collection("teams").where("manager_id", "==", user.uid).limit(1).get(),
+      db.collection("teams").where("manager_id", "==", user.uid).get(),
     ]);
 
     const applications = applicationsSnap.docs
@@ -27,6 +28,8 @@ export async function GET(request: Request) {
     return Response.json({
       role: profileSnap.data()?.role || "driver",
       manages_team: !managedSnap.empty,
+      teams_count: managedSnap.size,
+      max_teams: MAX_TEAMS_PER_MANAGER,
       application: latest,
       classes,
     });
@@ -65,26 +68,19 @@ export async function POST(request: Request) {
       );
     }
 
-    // Drivers, admins and the superuser can apply; anyone who already
-    // manages a team can't apply for a second one.
-    const role = profileSnap.data()?.role || "driver";
-    if (!["driver", "admin", "superuser"].includes(role)) {
-      return Response.json({ error: "You already manage a team." }, { status: 403 });
-    }
-    const managed = await db.collection("teams").where("manager_id", "==", user.uid).limit(1).get();
-    if (!managed.empty) {
-      return Response.json({ error: "You already manage a team." }, { status: 403 });
+    // Anyone may apply while they manage fewer than the maximum number of
+    // teams, with one application awaiting review at a time.
+    if ((await managedTeamCount(db, user.uid)) >= MAX_TEAMS_PER_MANAGER) {
+      return Response.json(
+        { error: `You already manage ${MAX_TEAMS_PER_MANAGER} teams, the most allowed.` },
+        { status: 403 },
+      );
     }
 
     const existing = await db.collection("team_applications").where("applicant_id", "==", user.uid).get();
-    const active = existing.docs.find((doc) => ["pending", "approved"].includes(String(doc.data().status)));
-    if (active) {
-      return Response.json(
-        { error: active.data().status === "pending"
-          ? "You already have a team application awaiting review."
-          : "Your team application has already been approved." },
-        { status: 409 },
-      );
+    const pending = existing.docs.find((doc) => String(doc.data().status) === "pending");
+    if (pending) {
+      return Response.json({ error: "You already have a team application awaiting review." }, { status: 409 });
     }
 
     const classSnap = await db.collection("classes").doc(classId).get();
