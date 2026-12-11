@@ -3,6 +3,7 @@
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/firebase/client";
+import { refreshAttention } from "@/lib/useAttention";
 
 type Conversation = {
   id: string;
@@ -195,6 +196,7 @@ if (unreadIds.length > 0) {
         .eq("id", messageId);
     })
   );
+  void refreshAttention();
 }
 
     setLoading(false);
@@ -262,6 +264,7 @@ if (unreadIds.length > 0) {
                 read_at: new Date().toISOString(),
               })
               .eq("id", newMessage.id);
+            void refreshAttention();
           }
 
           setTimeout(() => {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
 import BodyshellChat from "@/components/BodyshellChat";
+import { useAttention } from "@/lib/useAttention";
 
 type Team = {
   id: string;
@@ -22,6 +23,7 @@ export default function AdminBodyshells() {
   const [selected, setSelected] = useState<Team | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const waitingTeams = new Set(useAttention().admin?.bodyshell_team_ids || []);
 
   async function load() {
     setLoading(true);
@@ -101,7 +103,10 @@ export default function AdminBodyshells() {
               }`}
               onClick={() => setSelected(team)}
             >
-              <span className="bodyshellTeamName">{team.name}</span>
+              <span className="bodyshellTeamName">
+                {team.name}
+                {waitingTeams.has(team.id) && <span className="attentionDot" role="status" aria-label="New message from this team" />}
+              </span>
               <span
                 className={`bodyshellStatus ${
                   team.approved_livery_url ? "approved" : "pending"

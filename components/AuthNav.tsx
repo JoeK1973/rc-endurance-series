@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
 import NavLink from "@/components/NavLink";
+import { useAttention } from "@/lib/useAttention";
 
 type UserState = {
   email: string;
@@ -13,6 +14,8 @@ type UserState = {
 export default function AuthNav() {
   const [state, setState] = useState<UserState>(null);
   const [loading, setLoading] = useState(true);
+  const attention = useAttention();
+  const adminTotal = attention.admin?.total || 0;
 
   useEffect(() => {
     const supabase = createClient();
@@ -95,7 +98,11 @@ export default function AuthNav() {
       )}
 
       {isAdmin && (
-        <NavLink href="/admin">
+        <NavLink
+          href="/admin"
+          dot={adminTotal > 0}
+          dotLabel={`${adminTotal} admin item${adminTotal === 1 ? "" : "s"} waiting`}
+        >
           Admin Area
         </NavLink>
       )}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AppIcon from "@/components/AppIcon";
 import { adminGroups } from "@/components/AdminTabs";
+import { adminCountFor, useAttention } from "@/lib/useAttention";
 
 /**
  * Race-control frame for admin pages: a sidebar with every admin section,
@@ -12,6 +13,7 @@ import { adminGroups } from "@/components/AdminTabs";
  */
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/admin";
+  const attention = useAttention();
   if (pathname === "/admin") return <>{children}</>;
 
   return (
@@ -30,6 +32,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               <div className="adminSideHeading">{group.label}</div>
               {group.items.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const waiting = adminCountFor(attention, item.href);
                 return (
                   <Link
                     key={item.href}
@@ -38,6 +41,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                     aria-current={active ? "page" : undefined}
                   >
                     {item.label}
+                    {waiting > 0 && <span className="attentionDot" role="status" aria-label={`${waiting} waiting`} />}
                   </Link>
                 );
               })}

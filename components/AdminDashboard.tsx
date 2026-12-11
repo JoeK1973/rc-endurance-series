@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { adminCountFor, useAttention } from "@/lib/useAttention";
 import AppIcon from "@/components/AppIcon";
 
 const sections = [
@@ -44,6 +47,7 @@ const sections = [
 ];
 
 export default function AdminDashboard() {
+  const attention = useAttention();
   return (
     <div className="adminDashboard">
       <div className="adminWelcome">
@@ -67,15 +71,21 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="adminQuickLinks">
-              {section.links.map((link) => (
-                <Link className="adminQuickLink" href={link.href} key={link.href}>
-                  <span>
-                    <strong>{link.label}</strong>
-                    <small>{link.detail}</small>
-                  </span>
-                  <AppIcon name="chevron-right" size={18} />
-                </Link>
-              ))}
+              {section.links.map((link) => {
+                const waiting = adminCountFor(attention, link.href);
+                return (
+                  <Link className="adminQuickLink" href={link.href} key={link.href}>
+                    <span>
+                      <strong>
+                        {link.label}
+                        {waiting > 0 && <span className="attentionDot" role="status" aria-label={`${waiting} waiting`} />}
+                      </strong>
+                      <small>{link.detail}</small>
+                    </span>
+                    <AppIcon name="chevron-right" size={18} />
+                  </Link>
+                );
+              })}
             </div>
           </section>
         ))}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/firebase/client";
 import { uploadImageToImageKit } from "@/lib/imagekit";
+import { refreshAttention } from "@/lib/useAttention";
 
 type Message = {
   id: string;
@@ -143,6 +144,7 @@ export default function BodyshellChat({
           .eq("id", message.id)
       )
     );
+    if (unread.length) void refreshAttention();
 
     setLoading(false);
     setTimeout(
@@ -184,6 +186,7 @@ export default function BodyshellChat({
               .from("messages")
               .update({ read_at: new Date().toISOString() })
               .eq("id", incoming.id);
+            void refreshAttention();
           }
 
           setTimeout(
