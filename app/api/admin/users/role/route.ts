@@ -27,8 +27,17 @@ export async function POST(request: Request) {
       return Response.json({ error: "The superuser account cannot be changed here." }, { status: 400 });
     }
 
-    await targetRef.update({ role });
-    return Response.json({ ok: true, userId, role });
+    // Admins can manage teams too, so a team manager can be made an admin
+    // and keeps their teams. Removing admin from someone who still manages
+    // a team puts them back to team manager rather than driver.
+    let nextRole = role;
+    if (role === "driver") {
+      const managed = await db.collection("teams").where("manager_id", "==", userId).limit(1).get();
+      if (!managed.empty) nextRole = "team_manager";
+    }
+
+    await targetRef.update({ role: nextRole });
+    return Response.json({ ok: true, userId, role: nextRole });
   } catch (error: any) {
     const message = error?.message;
     const status = message === "UNAUTHENTICATED" ? 401 : 500;

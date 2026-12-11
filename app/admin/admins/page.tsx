@@ -65,7 +65,9 @@ export default function ManageAdminsPage() {
         setMessage(result.error || "Could not update administrator permissions.");
         return;
       }
-      setMessage(`${profile.email || profile.name || "User"} is now ${role}.`);
+      const label: Record<string, string> = { admin: "an admin", team_manager: "a team manager", driver: "a driver" };
+      const newRole = String(result.role || role);
+      setMessage(`${profile.name || profile.email || "User"} is now ${label[newRole] || newRole}.`);
       await load();
     } catch (error: any) {
       setMessage(error?.message || "Could not update administrator permissions.");
@@ -154,7 +156,7 @@ export default function ManageAdminsPage() {
                 <div><b>{profile.name || "Unnamed user"}</b><br /><span className="muted">{profile.email || profile.id}</span></div>
                 <div className="actionRow">
                   <span>{profile.role || "driver"}</span>
-                  {profile.role === "driver" && <button className="btn small" onClick={() => void setRole(profile, "admin")}>Make admin</button>}
+                  {(!profile.role || profile.role === "driver" || profile.role === "team_manager") && <button className="btn small" onClick={() => void setRole(profile, "admin")}>Make admin</button>}
                   {profile.role === "admin" && <button className="btn danger small" onClick={() => void setRole(profile, "driver")}>Remove admin</button>}
                   {profile.id !== currentUserId && profile.role !== "superuser" && (
                     confirmDelete === profile.id ? (
