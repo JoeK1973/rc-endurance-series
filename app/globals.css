@@ -4399,6 +4399,8 @@ textarea:focus {
 
 .driverAvailChoices {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -4427,10 +4429,12 @@ textarea:focus {
 .driverAvailChip.on.available_to_drive { background: #13261A; border-color: #2E7A47; color: #5BE38A; }
 .driverAvailChip.on.reserve { background: #2A2010; border-color: #7A5A1E; color: #FFD991; }
 .driverAvailChip.on.unavailable { background: #2A1013; border-color: #7A2A30; color: #FF8A8F; }
+.driverAvailChip.on.have_team { background: #121C3A; border-color: #2F5BFF; color: #9DB4FF; }
 
 :root:not([data-theme="dark"]) .driverAvailChip.on.available_to_drive { background: #e3f4e8; border-color: #6fb886; color: #1d6b36; }
 :root:not([data-theme="dark"]) .driverAvailChip.on.reserve { background: #fbf1dc; border-color: #e3c27e; color: #6b4600; }
 :root:not([data-theme="dark"]) .driverAvailChip.on.unavailable { background: #fbe6e7; border-color: #e3a1a5; color: #9b2229; }
+:root:not([data-theme="dark"]) .driverAvailChip.on.have_team { background: #e6ecff; border-color: #8aa2ff; color: #1f3fb8; }
 
 .driverInboxRow {
   display: flex;
