@@ -9,6 +9,7 @@ type Team = {
   name: string;
   manager_id: string;
   approved_livery_url?: string | null;
+  livery_status?: string | null;
 };
 
 export default function BodyshellArea({ teamId }: { teamId?: string | null } = {}) {
@@ -32,7 +33,7 @@ export default function BodyshellArea({ teamId }: { teamId?: string | null } = {
 
     const result = await client
       .from("teams")
-      .select("id,name,manager_id,approved_livery_url")
+      .select("id,name,manager_id,approved_livery_url,livery_status")
       .eq("manager_id", user.id);
 
     if (result.error) {
@@ -83,6 +84,7 @@ export default function BodyshellArea({ teamId }: { teamId?: string | null } = {
       managerId={team.manager_id}
       isAdmin={false}
       approvedLiveryUrl={team.approved_livery_url}
+      approved={team.livery_status === "approved" || !!team.approved_livery_url}
       onApproved={load}
     />
   );

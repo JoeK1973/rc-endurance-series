@@ -24,6 +24,8 @@ type Props = {
   managerId: string;
   isAdmin: boolean;
   approvedLiveryUrl?: string | null;
+  /** The team's livery_status is "approved" (with or without an image). */
+  approved?: boolean;
   onApproved?: () => void;
 };
 
@@ -33,6 +35,7 @@ export default function BodyshellChat({
   managerId,
   isAdmin,
   approvedLiveryUrl,
+  approved = false,
   onApproved,
 }: Props) {
   const [conversationId, setConversationId] = useState("");
@@ -42,6 +45,10 @@ export default function BodyshellChat({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [approving, setApproving] = useState(false);
+  // Approve without an image: for designs seen elsewhere (WhatsApp, Facebook)
+  // when the team couldn't upload one.
+  const [noImageOpen, setNoImageOpen] = useState(false);
+  const [noImageSource, setNoImageSource] = useState("");
   const [error, setError] = useState("");
   const [userId, setUserId] = useState("");
 
@@ -313,6 +320,55 @@ export default function BodyshellChat({
     setApproving(false);
   }
 
+  async function approveWithoutImage() {
+    if (!isAdmin || approving || !userId || !conversationId) return;
+    setApproving(true);
+    setError("");
+    const client = createClient();
+    try {
+      // Leave a record in the chat, so the team sees it and admins can see
+      // why there's no image.
+      const source = noImageSource.trim();
+      const note = await client
+        .from("messages")
+        .insert({
+          conversation_id: conversationId,
+          sender_id: userId,
+          body: `Bodyshell approved by the championship admins without an uploaded image${source ? ` (design seen on ${source})` : ""}.`,
+          message_type: "text",
+        })
+        .select("*")
+        .single();
+      if (note.error) throw note.error;
+      if (note.data) {
+        setMessages((current) => {
+          const next = note.data as Message;
+          return current.some((message) => message.id === next.id) ? current : [...current, next];
+        });
+      }
+
+      const result = await client
+        .from("teams")
+        .update({
+          livery_status: "approved",
+          approved_livery_url: null,
+          approved_livery_thumbnail_url: null,
+          approved_livery_message_id: (note.data as Message | null)?.id || null,
+          livery_approved_at: new Date().toISOString(),
+        })
+        .eq("id", teamId);
+      if (result.error) throw result.error;
+
+      setNoImageOpen(false);
+      setNoImageSource("");
+      onApproved?.();
+    } catch (approveError: any) {
+      setError(approveError?.message || "Could not approve the bodyshell.");
+    } finally {
+      setApproving(false);
+    }
+  }
+
   if (loading) {
     return <div className="card">Loading bodyshell chat...</div>;
   }
@@ -344,6 +400,16 @@ export default function BodyshellChat({
                 className="bodyshellApprovedImage"
               />
             </a>
+          </div>
+        ) : approved ? (
+          <div className="bodyshellApproved">
+            <div className="bodyshellApprovedHeader">
+              <div>
+                <h3>Agreed Livery</h3>
+                <p className="muted">Approved by the championship admins without an uploaded image. See the approval note in the conversation below.</p>
+              </div>
+              <span className="bodyshellStatus approved">Approved</span>
+            </div>
           </div>
         ) : (
           <p className="muted">No bodyshell approved yet.</p>
@@ -454,7 +520,40 @@ export default function BodyshellChat({
               {approving ? "Approving..." : "Approve latest bodyshell"}
             </button>
           )}
+
+          {isAdmin && !approved && !noImageOpen && (
+            <button className="btn secondary" disabled={approving} onClick={() => setNoImageOpen(true)}>
+              Approve without image
+            </button>
+          )}
         </div>
+
+        {isAdmin && noImageOpen && !approved && (
+          <div className="bodyshellNoImage">
+            <label>
+              Where did you see the design? <span className="muted">(optional)</span>
+              <input
+                className="input"
+                value={noImageSource}
+                onChange={(event) => setNoImageSource(event.target.value)}
+                placeholder="WhatsApp, Facebook, at the track..."
+                maxLength={80}
+                disabled={approving}
+              />
+            </label>
+            <p className="muted">
+              The bodyshell will be marked as approved with no image on file, and a note goes into this conversation so the team can see it.
+            </p>
+            <div className="actionRow">
+              <button className="btn" disabled={approving} onClick={() => void approveWithoutImage()}>
+                {approving ? "Approving..." : "Confirm approval"}
+              </button>
+              <button className="btn secondary" disabled={approving} onClick={() => { setNoImageOpen(false); setNoImageSource(""); }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ type Team = {
   name: string;
   manager_id: string;
   approved_livery_url?: string | null;
+  livery_status?: string | null;
 };
 
 type Profile = {
@@ -109,10 +110,10 @@ export default function AdminBodyshells() {
               </span>
               <span
                 className={`bodyshellStatus ${
-                  team.approved_livery_url ? "approved" : "pending"
+                  team.approved_livery_url || team.livery_status === "approved" ? "approved" : "pending"
                 }`}
               >
-                {team.approved_livery_url
+                {team.approved_livery_url || team.livery_status === "approved"
                   ? "Livery approved"
                   : "Awaiting approval"}
               </span>
@@ -134,6 +135,7 @@ export default function AdminBodyshells() {
             managerId={selected.manager_id}
             isAdmin
             approvedLiveryUrl={selected.approved_livery_url}
+            approved={selected.livery_status === "approved" || !!selected.approved_livery_url}
             onApproved={load}
           />
         ) : (
